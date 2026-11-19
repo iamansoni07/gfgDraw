@@ -1,10 +1,10 @@
 // GFG Draw Offline-First Service Worker
-const CACHE_NAME = 'gfg-draw-v4';
+const CACHE_NAME = 'gfg-draw-v5';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/favicon.ico',
+  '/favicon.svg',
 ];
 
 self.addEventListener('install', (event) => {
@@ -37,7 +37,8 @@ self.addEventListener('fetch', (event) => {
   if (
     event.request.method !== 'GET' ||
     event.request.url.startsWith('ws:') ||
-    event.request.url.startsWith('wss:')
+    event.request.url.startsWith('wss:') ||
+    new URL(event.request.url).origin !== self.location.origin
   ) {
     return;
   }

@@ -5,7 +5,7 @@ import '@excalidraw/excalidraw/index.css';
 import axios from 'axios';
 import { DSA_TEMPLATES } from '../utils/dsaTemplates';
 
-const API_URL = 'http://localhost:5000/api/boards';
+import { API_URL } from '../config';
 
 const uiOptions = {
   canvasActions: {
