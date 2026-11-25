@@ -17,6 +17,8 @@ import {
   Boxes,
 } from 'lucide-react';
 import { ToolType } from '../types/canvas';
+import { Tooltip } from '../ui/Tooltip';
+import { STUDIO_CANVAS_TOP, STUDIO_TOOLBAR_GAP, STUDIO_TOOLBAR_H } from '../ui/layout';
 
 interface ToolbarProps {
   activeTool: ToolType;
@@ -39,28 +41,28 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onUndo,
   onRedo,
   readOnly = false,
-  theme,
   onToggleKits,
   isKitsOpen,
 }) => {
+  const islandStyle: React.CSSProperties = {
+    top: STUDIO_CANVAS_TOP + STUDIO_TOOLBAR_GAP,
+    height: STUDIO_TOOLBAR_H,
+  };
+
   if (readOnly) {
     return (
-      <aside
+      <div
         aria-label="Read-only tool strip"
-        className="fixed left-0 top-[44px] bottom-[30px] w-[48px] z-30 flex flex-col items-center py-3 border-r select-none transition-colors"
-        style={{
-          backgroundColor: theme === 'dark' ? '#11151D' : '#FFFFFF',
-          borderColor: theme === 'dark' ? '#1F2633' : '#E4E4E7',
-        }}
+        className="ui-floating fixed left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 rounded-[14px] select-none"
+        style={islandStyle}
       >
-        <div className="p-2 text-amber-500" title="Viewer Mode (Locked)">
-          <Lock className="w-4 h-4" />
-        </div>
-        <div className="h-[1px] w-6 bg-zinc-200 dark:bg-zinc-800 my-2" />
-        <span className="text-[9px] font-mono uppercase tracking-widest text-zinc-400 rotate-90 origin-center mt-6">
-          LOCKED
+        <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-[var(--ui-warning-soft)] text-[var(--ui-warning)]">
+          <Lock className="w-3.5 h-3.5" />
         </span>
-      </aside>
+        <span className="text-[12px] font-medium text-[var(--ui-text-2)] whitespace-nowrap">
+          View only — editing is locked
+        </span>
+      </div>
     );
   }
 
@@ -86,105 +88,81 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     [
       { id: 'pen', label: 'Ink Pen', icon: <PenTool className="w-4 h-4" />, shortcut: 'P' },
       { id: 'text', label: 'Text Card', icon: <Type className="w-4 h-4" />, shortcut: 'T' },
-      { id: 'laser', label: 'Laser Pointer', icon: <Flame className="w-4 h-4 text-red-500" />, shortcut: 'K' },
+      { id: 'laser', label: 'Laser Pointer', icon: <Flame className="w-4 h-4 text-rose-500" />, shortcut: 'K' },
       { id: 'eraser', label: 'Eraser', icon: <Eraser className="w-4 h-4" />, shortcut: 'E' },
     ],
   ];
 
+  const sep = <div className="w-px h-6 bg-[var(--ui-border)] mx-1 flex-shrink-0" aria-hidden="true" />;
+
   return (
-    <aside
-      aria-label="Architectural Tool Strip"
-      className="fixed left-0 top-[44px] bottom-[30px] w-[48px] z-30 flex flex-col items-center justify-between py-2 border-r select-none transition-colors"
-      style={{
-        backgroundColor: theme === 'dark' ? '#11151D' : '#FFFFFF',
-        borderColor: theme === 'dark' ? '#1F2633' : '#E4E4E7',
-      }}
+    <div
+      role="toolbar"
+      aria-label="Tool strip"
+      className="ui-floating fixed left-1/2 -translate-x-1/2 z-30 flex items-center gap-0.5 px-1.5 rounded-[14px] select-none max-w-[calc(100vw-48px)] max-md:overflow-x-auto max-md:[scrollbar-width:none]"
+      style={islandStyle}
     >
-      {/* Top Tools List */}
-      <div className="flex flex-col items-center w-full gap-1">
-        {toolGroups.map((group, gIdx) => (
-          <React.Fragment key={gIdx}>
-            {gIdx > 0 && <div className="h-[1px] w-6 bg-zinc-200 dark:bg-zinc-800 my-1" />}
-            {group.map((tool) => {
-              const isActive = activeTool === tool.id;
-              return (
-                <div key={tool.id} className="relative group w-full flex justify-center">
-                  <button
-                    type="button"
-                    onClick={() => onSelectTool(tool.id)}
-                    aria-label={tool.label}
-                    className={`relative w-[40px] h-[34px] flex items-center justify-center rounded transition-colors ${
-                      isActive
-                        ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
-                    }`}
-                  >
-                    {/* Emerald Left Indicator Bar on Active Tool */}
-                    {isActive && (
-                      <span className="absolute left-0 top-1 bottom-1 w-[2.5px] bg-emerald-600 dark:bg-emerald-400 rounded-r" />
-                    )}
-                    {tool.icon}
-                  </button>
+      {/* Tools */}
+      {toolGroups.map((group, gIdx) => (
+        <React.Fragment key={gIdx}>
+          {gIdx > 0 && sep}
+          {group.map((tool) => {
+            const isActive = activeTool === tool.id;
+            return (
+              <Tooltip key={tool.id} label={tool.label} shortcut={tool.shortcut} side="bottom" className="flex-shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onSelectTool(tool.id)}
+                  aria-label={tool.label}
+                  aria-pressed={isActive}
+                  className={`relative w-9 h-9 flex items-center justify-center rounded-[9px] transition-all duration-150 ${
+                    isActive
+                      ? 'bg-[var(--ui-accent)] text-white shadow-[0_1px_2px_rgba(15,17,21,0.2),inset_0_1px_0_rgba(255,255,255,0.15)]'
+                      : 'text-[var(--ui-text-2)] hover:text-[var(--ui-text)] hover:bg-[var(--ui-hover)]'
+                  }`}
+                >
+                  {tool.icon}
+                </button>
+              </Tooltip>
+            );
+          })}
+        </React.Fragment>
+      ))}
 
-                  {/* Monospace Right Tooltip */}
-                  <div className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2 hidden group-hover:flex items-center gap-1.5 px-2 py-1 rounded bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[11px] font-medium whitespace-nowrap shadow-lg z-50 animate-in fade-in duration-75">
-                    <span>{tool.label}</span>
-                    <kbd className="px-1 py-0.2 rounded bg-zinc-800 dark:bg-zinc-200 font-mono text-[9px] text-zinc-300 dark:text-zinc-700">
-                      {tool.shortcut}
-                    </kbd>
-                  </div>
-                </div>
-              );
-            })}
-          </React.Fragment>
-        ))}
-
-        {/* Smart Kits Toggle */}
-        {onToggleKits && (
-          <div className="relative group w-full flex justify-center mt-1 pt-1 border-t border-zinc-200 dark:border-zinc-800">
+      {/* Smart Kits Toggle */}
+      {onToggleKits && (
+        <>
+          {sep}
+          <Tooltip label="Smart kits (DSA & system design)" side="bottom" className="flex-shrink-0">
             <button
               type="button"
               onClick={onToggleKits}
               aria-label="Domain Smart Kits"
-              className={`relative w-[40px] h-[34px] flex items-center justify-center rounded transition-colors ${
+              aria-pressed={!!isKitsOpen}
+              className={`w-9 h-9 flex items-center justify-center rounded-[9px] transition-colors ${
                 isKitsOpen
-                  ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
+                  ? 'bg-[var(--ui-accent-soft-strong)] text-[var(--ui-accent-text)]'
+                  : 'text-[var(--ui-text-2)] hover:text-[var(--ui-text)] hover:bg-[var(--ui-hover)]'
               }`}
             >
-              {isKitsOpen && (
-                <span className="absolute left-0 top-1 bottom-1 w-[2.5px] bg-emerald-600 dark:bg-emerald-400 rounded-r" />
-              )}
               <Boxes className="w-4 h-4" />
             </button>
-            <div className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2 hidden group-hover:flex items-center gap-1.5 px-2 py-1 rounded bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[11px] font-medium whitespace-nowrap shadow-lg z-50 animate-in fade-in duration-75">
-              <span>Domain Smart Kits (DSA & System)</span>
-            </div>
-          </div>
-        )}
-      </div>
+          </Tooltip>
+        </>
+      )}
 
-      {/* Bottom Undo / Redo */}
-      <div className="flex flex-col items-center w-full gap-1 pt-1 border-t border-zinc-200 dark:border-zinc-800">
-        <button
-          type="button"
-          onClick={onUndo}
-          disabled={!canUndo}
-          title="Undo (⌘Z / Ctrl+Z)"
-          className="w-[36px] h-[30px] flex items-center justify-center rounded text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-25 disabled:pointer-events-none transition-colors"
-        >
-          <Undo2 className="w-3.5 h-3.5" />
+      {/* Undo / Redo */}
+      {sep}
+      <Tooltip label="Undo" shortcut="⌘Z" side="bottom" className="flex-shrink-0">
+        <button type="button" onClick={onUndo} disabled={!canUndo} aria-label="Undo" className="ui-icon-btn">
+          <Undo2 />
         </button>
-        <button
-          type="button"
-          onClick={onRedo}
-          disabled={!canRedo}
-          title="Redo (⌘Y / Ctrl+Y)"
-          className="w-[36px] h-[30px] flex items-center justify-center rounded text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-25 disabled:pointer-events-none transition-colors"
-        >
-          <Redo2 className="w-3.5 h-3.5" />
+      </Tooltip>
+      <Tooltip label="Redo" shortcut="⌘Y" side="bottom" className="flex-shrink-0">
+        <button type="button" onClick={onRedo} disabled={!canRedo} aria-label="Redo" className="ui-icon-btn">
+          <Redo2 />
         </button>
-      </div>
-    </aside>
+      </Tooltip>
+    </div>
   );
 };

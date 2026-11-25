@@ -66,6 +66,7 @@ import { WorkspaceModal } from './WorkspaceModal';
 import { HistoryDrawer } from './HistoryDrawer';
 import { embedSceneInPng, embedSceneInSvg, extractSceneFromFile } from '../engine/sceneEmbed';
 import { isSessionEncrypted } from '../engine/crypto';
+import { STUDIO_CANVAS_TOP, STUDIO_CANVAS_LEFT, STUDIO_FOOTER_H } from '../ui/layout';
 import { CustomExporter } from '../sdk/pluginApi';
 
 interface WhiteboardAppProps {
@@ -399,7 +400,7 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
       // Canvas Background Surface:
       // Light Mode: Studio Paper #F7F7F5
       // Dark Mode: Carbon Studio #0B0E14
-      ctx.fillStyle = theme === 'dark' ? '#0B0E14' : '#F7F7F5';
+      ctx.fillStyle = theme === 'dark' ? '#0D0F13' : '#FAFAFA';
       ctx.fillRect(0, 0, rect.width, rect.height);
 
       // Dot Matrix Background Grid
@@ -480,9 +481,9 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
     // Marquee Drag Selection Box
     if (marqueeBox) {
       ctx.save();
-      const emerald = theme === 'dark' ? '#10B981' : '#059669';
+      const emerald = theme === 'dark' ? '#19A25E' : '#0F8A4E';
       ctx.strokeStyle = emerald;
-      ctx.fillStyle = theme === 'dark' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(5, 150, 105, 0.1)';
+      ctx.fillStyle = theme === 'dark' ? 'rgba(25, 162, 94, 0.12)' : 'rgba(15, 138, 78, 0.08)';
       ctx.lineWidth = 1 / camera.zoom;
       ctx.setLineDash([4 / camera.zoom, 4 / camera.zoom]);
       const w = marqueeBox.maxX - marqueeBox.minX;
@@ -1794,7 +1795,7 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
       onDragOver={handleDragOver}
       onDrop={handleDrop}
       className={`relative w-screen h-screen overflow-hidden select-none font-sans ${
-        theme === 'dark' ? 'dark bg-[#0B0E14] text-[#F3F4F6]' : 'bg-[#F7F7F5] text-[#111827]'
+        theme === 'dark' ? 'dark bg-[var(--ui-canvas)] text-[var(--ui-text)]' : 'bg-[var(--ui-canvas)] text-[var(--ui-text)]'
       }`}
     >
       {/* 1. Top Architectural Studio Header (Hidden in Presentation Mode) */}
@@ -1882,7 +1883,7 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
         />
       )}
 
-      {/* 2. Left Docked Tool Strip (Hidden in Presentation Mode) */}
+      {/* 2. Floating Top-Centre Tool Island (Hidden in Presentation Mode) */}
       {!isPresentationMode && (
         <Toolbar
           activeTool={activeTool}
@@ -1909,9 +1910,12 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
 
       {/* 4. Main Canvas Viewport (docked edge-to-edge between chrome, or full-bleed in presentation) */}
       <div
-        className={`absolute overflow-hidden ${
-          isPresentationMode ? 'inset-0' : 'top-[64px] left-[68px] right-0 bottom-[30px]'
-        }`}
+        className={`absolute overflow-hidden ${isPresentationMode ? 'inset-0' : 'right-0'}`}
+        style={
+          isPresentationMode
+            ? undefined
+            : { top: STUDIO_CANVAS_TOP, left: STUDIO_CANVAS_LEFT, bottom: STUDIO_FOOTER_H }
+        }
       >
         <canvas
           ref={canvasRef}
@@ -1954,11 +1958,7 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
                 if (e.key === 'Escape') handleSaveText();
               }}
               placeholder="Type text..."
-              className={`p-2 text-center text-sm font-sans rounded-md border shadow-xl outline-none resize-none min-w-[150px] min-h-[50px] ${
-                theme === 'dark'
-                  ? 'bg-[#11151D] text-[#F3F4F6] border-emerald-500 shadow-black/80'
-                  : 'bg-white text-[#111827] border-emerald-600 shadow-zinc-300'
-              }`}
+              className="p-2.5 text-center text-sm font-sans rounded-lg border outline-none resize-none min-w-[160px] min-h-[52px] bg-[var(--ui-surface)] text-[var(--ui-text)] border-[var(--ui-accent)] shadow-[0_0_0_3px_var(--ui-ring),var(--ui-shadow-lg)]"
               style={{
                 fontSize: `${Math.max(12, 16 * camera.zoom)}px`,
               }}

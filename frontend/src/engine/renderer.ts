@@ -135,7 +135,7 @@ export function drawGrid(
     return;
   }
 
-  const dotColor = theme === 'dark' ? '#1F2633' : '#DCDAD3';
+  const dotColor = theme === 'dark' ? '#262A33' : '#D5D9E0';
   ctx.fillStyle = dotColor;
 
   const startX = ((camera.x % spacing) + spacing) % spacing;
