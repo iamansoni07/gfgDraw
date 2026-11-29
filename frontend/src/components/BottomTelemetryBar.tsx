@@ -12,6 +12,8 @@ import {
   FileText,
 } from 'lucide-react';
 import { Camera, BoundingBox } from '../types/canvas';
+import { Tooltip } from '../ui/Tooltip';
+import { STUDIO_FOOTER_H } from '../ui/layout';
 
 interface PageItem {
   id: string;
@@ -84,14 +86,11 @@ export const BottomTelemetryBar: React.FC<BottomTelemetryBarProps> = ({
 
   return (
     <footer
-      className="fixed bottom-0 left-0 right-0 h-[30px] z-40 flex items-center justify-between px-2.5 border-t select-none transition-colors"
-      style={{
-        backgroundColor: theme === 'dark' ? '#11151D' : '#FFFFFF',
-        borderColor: theme === 'dark' ? '#1F2633' : '#E4E4E7',
-      }}
+      className="ui-chrome fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between gap-3 px-2 border-t select-none"
+      style={{ height: STUDIO_FOOTER_H }}
     >
-      {/* LEFT: Multi-Page Docked Tabs */}
-      <div className="flex items-center h-full gap-0.5 overflow-x-auto">
+      {/* LEFT: Pages */}
+      <div className="flex items-center h-full gap-1 min-w-0 overflow-x-auto">
         {pages.map((p) => {
           const isActive = p.id === activePageId;
           const isEditing = editingPageId === p.id;
@@ -100,24 +99,16 @@ export const BottomTelemetryBar: React.FC<BottomTelemetryBarProps> = ({
             <div
               key={p.id}
               onClick={() => onSelectPage(p.id)}
-              className={`relative group flex items-center h-full px-2.5 text-xs font-medium cursor-pointer transition-colors ${
+              className={`relative group flex items-center flex-shrink-0 h-[26px] pl-2 pr-1.5 rounded-md text-[12px] cursor-pointer transition-colors ${
                 isActive
-                  ? 'text-emerald-600 dark:text-emerald-400 font-semibold bg-zinc-100 dark:bg-zinc-800/60'
-                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800/30'
+                  ? 'bg-[var(--ui-surface-3)] text-[var(--ui-text)] font-medium shadow-[inset_0_0_0_1px_var(--ui-border)]'
+                  : 'text-[var(--ui-text-2)] hover:text-[var(--ui-text)] hover:bg-[var(--ui-hover)]'
               }`}
             >
-              {/* Active Emerald Top Border Indicator */}
-              {isActive && (
-                <span className="absolute top-0 left-0 right-0 h-[2px] bg-emerald-600 dark:bg-emerald-400" />
-              )}
-
-              <FileText className="w-3 h-3 opacity-60 mr-1.5" />
+              <FileText className={`w-3.5 h-3.5 mr-1.5 ${isActive ? 'text-[var(--ui-accent-text)]' : 'opacity-60'}`} />
 
               {isEditing ? (
-                <div
-                  className="flex items-center gap-1"
-                  onClick={(e) => e.stopPropagation()}
-                >
+                <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                   <input
                     type="text"
                     value={editingPageName}
@@ -128,21 +119,22 @@ export const BottomTelemetryBar: React.FC<BottomTelemetryBarProps> = ({
                       if (e.key === 'Escape') setEditingPageId(null);
                     }}
                     onBlur={() => handleSaveRename(p.id)}
-                    className="w-16 px-1 py-0 text-[11px] font-mono bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white rounded border border-emerald-500 outline-none"
+                    className="ui-input !h-[22px] !w-24 !px-1.5 !text-[12px]"
                   />
                   <button
                     type="button"
                     onClick={() => handleSaveRename(p.id)}
-                    className="text-emerald-500 hover:text-emerald-600"
+                    className="text-[var(--ui-accent-text)]"
+                    aria-label="Save page name"
                   >
-                    <Check className="w-3 h-3" />
+                    <Check className="w-3.5 h-3.5" />
                   </button>
                 </div>
               ) : (
                 <span
                   onDoubleClick={(e) => handleStartRename(p.id, p.name, e)}
                   title="Double-click to rename page"
-                  className="max-w-[100px] truncate"
+                  className="max-w-[120px] truncate pr-0.5"
                 >
                   {p.name}
                 </span>
@@ -156,9 +148,10 @@ export const BottomTelemetryBar: React.FC<BottomTelemetryBarProps> = ({
                     onDeletePage(p.id);
                   }}
                   title="Delete page"
-                  className="opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-red-500 ml-1.5"
+                  aria-label={`Delete page ${p.name}`}
+                  className="ml-1 w-4 h-4 flex items-center justify-center rounded opacity-0 group-hover:opacity-100 focus:opacity-100 text-[var(--ui-text-3)] hover:text-[var(--ui-danger)] hover:bg-[var(--ui-danger-soft)] transition-all"
                 >
-                  <X className="w-2.5 h-2.5" />
+                  <X className="w-3 h-3" />
                 </button>
               )}
             </div>
@@ -169,100 +162,81 @@ export const BottomTelemetryBar: React.FC<BottomTelemetryBarProps> = ({
           <button
             type="button"
             onClick={onCreatePage}
-            title="Add Page"
-            className="flex items-center justify-center w-6 h-full text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/40 transition-colors"
+            title="Add page"
+            aria-label="Add Page"
+            className="ui-icon-btn ui-icon-btn-sm flex-shrink-0"
           >
-            <Plus className="w-3 h-3" />
+            <Plus />
           </button>
         )}
       </div>
 
-      {/* RIGHT: Telemetry Readout (Cursor, Selection Dimensions, Grid, Theme, Zoom) */}
-      <div className="flex items-center h-full gap-2.5 text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
-        {/* Live Cursor Coordinates */}
-        <div className="hidden sm:flex items-center gap-1.5 px-1.5">
-          <span>X: <span className="text-zinc-800 dark:text-zinc-200">{cursorX}</span></span>
-          <span>Y: <span className="text-zinc-800 dark:text-zinc-200">{cursorY}</span></span>
-        </div>
-
-        <div className="w-[1px] h-3.5 bg-zinc-200 dark:bg-zinc-800" />
-
-        {/* Selected Dimensions */}
-        <div className="hidden md:flex items-center gap-1 px-1.5" title="Selected element dimensions">
-          <span className="text-zinc-400">DIM:</span>
-          <span className="text-zinc-800 dark:text-zinc-200">
-            {selW !== null && selH !== null ? `${selW} × ${selH} px` : '-- × --'}
+      {/* RIGHT: Telemetry, view toggles, zoom */}
+      <div className="flex items-center h-full gap-1.5 flex-shrink-0 text-[11.5px] text-[var(--ui-text-3)]">
+        {/* Cursor + selection readout */}
+        <div className="hidden md:flex items-center gap-3 h-[26px] px-2.5 rounded-md bg-[var(--ui-surface-2)] border border-[var(--ui-border-subtle)] font-mono tabular-nums">
+          <span>
+            X <span className="text-[var(--ui-text)]">{cursorX}</span>
+          </span>
+          <span>
+            Y <span className="text-[var(--ui-text)]">{cursorY}</span>
+          </span>
+          <span className="hidden lg:inline-block w-px h-3 bg-[var(--ui-border)]" />
+          <span className="hidden lg:inline" title="Selected element dimensions">
+            <span className="text-[var(--ui-text)]">
+              {selW !== null && selH !== null ? `${selW} × ${selH}` : '— × —'}
+            </span>
           </span>
         </div>
 
-        <div className="w-[1px] h-3.5 bg-zinc-200 dark:bg-zinc-800" />
-
-        {/* Dot Matrix Grid Toggle */}
-        <button
-          type="button"
-          onClick={onToggleGrid}
-          title={showGrid ? 'Grid: ON' : 'Grid: OFF'}
-          className={`px-1.5 py-0.5 rounded flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-200 ${
-            showGrid ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400'
-          }`}
-        >
-          <Grid className="w-3 h-3" />
-          <span className="hidden lg:inline">{showGrid ? 'GRID' : 'OFF'}</span>
-        </button>
-
-        {/* Theme Toggle */}
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          title={theme === 'dark' ? 'Studio Paper (Light)' : 'Carbon Studio (Dark)'}
-          className="px-1.5 py-0.5 rounded flex items-center gap-1 hover:text-amber-500 transition-colors"
-        >
-          {theme === 'dark' ? <Sun className="w-3 h-3 text-amber-400" /> : <Moon className="w-3 h-3" />}
-          <span className="hidden lg:inline">{theme === 'dark' ? 'CARBON' : 'PAPER'}</span>
-        </button>
-
-        <div className="w-[1px] h-3.5 bg-zinc-200 dark:bg-zinc-800" />
-
-        {/* Zoom Controls */}
-        <div className="flex items-center gap-0.5">
+        <Tooltip label={showGrid ? 'Hide grid' : 'Show grid'} side="top">
           <button
             type="button"
-            onClick={onZoomOut}
-            title="Zoom Out"
-            className="w-5 h-5 flex items-center justify-center rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-white"
+            onClick={onToggleGrid}
+            aria-label={showGrid ? 'Grid: ON' : 'Grid: OFF'}
+            aria-pressed={showGrid}
+            className={`ui-icon-btn ui-icon-btn-sm ${showGrid ? 'is-active' : ''}`}
           >
-            <ZoomOut className="w-2.5 h-2.5" />
+            <Grid />
           </button>
+        </Tooltip>
 
+        <Tooltip label={theme === 'dark' ? 'Light mode' : 'Dark mode'} side="top">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="ui-icon-btn ui-icon-btn-sm"
+          >
+            {theme === 'dark' ? <Sun /> : <Moon />}
+          </button>
+        </Tooltip>
+
+        <span className="ui-divider-v !h-4 mx-0.5" />
+
+        {/* Zoom */}
+        <div className="ui-segmented !p-[2px]">
+          <button type="button" onClick={onZoomOut} title="Zoom out" aria-label="Zoom Out" className="ui-segment !h-[22px] !min-w-[22px] !px-1">
+            <ZoomOut className="!w-3.5 !h-3.5" />
+          </button>
           <button
             type="button"
             onClick={onResetZoom}
             title="Reset to 100%"
-            className="px-1 text-[10px] font-bold text-zinc-700 dark:text-zinc-300 hover:text-emerald-600 dark:hover:text-emerald-400"
+            className="ui-segment !h-[22px] !px-1.5 min-w-[46px] font-mono tabular-nums !text-[11.5px] !text-[var(--ui-text)]"
           >
             {Math.round(camera.zoom * 100)}%
           </button>
-
-          <button
-            type="button"
-            onClick={onZoomIn}
-            title="Zoom In"
-            className="w-5 h-5 flex items-center justify-center rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-white"
-          >
-            <ZoomIn className="w-2.5 h-2.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={onZoomToFit}
-            title="Zoom to Fit (Shift+1)"
-            className="w-5 h-5 flex items-center justify-center rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-emerald-600 dark:hover:text-emerald-400"
-          >
-            <Maximize2 className="w-2.5 h-2.5" />
+          <button type="button" onClick={onZoomIn} title="Zoom in" aria-label="Zoom In" className="ui-segment !h-[22px] !min-w-[22px] !px-1">
+            <ZoomIn className="!w-3.5 !h-3.5" />
           </button>
         </div>
+        <Tooltip label="Zoom to fit" shortcut="⇧1" side="top">
+          <button type="button" onClick={onZoomToFit} aria-label="Zoom to Fit" className="ui-icon-btn ui-icon-btn-sm">
+            <Maximize2 />
+          </button>
+        </Tooltip>
       </div>
     </footer>
   );
 };
-

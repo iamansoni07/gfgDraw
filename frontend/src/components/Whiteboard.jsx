@@ -5,7 +5,22 @@ import '@excalidraw/excalidraw/index.css';
 import axios from 'axios';
 import { DSA_TEMPLATES } from '../utils/dsaTemplates';
 
-const API_URL = 'http://localhost:5000/api/boards';
+import { API_URL } from '../config';
+import {
+  ArrowLeft,
+  Sun,
+  Moon,
+  Check,
+  Share2,
+  SkipBack,
+  ChevronLeft,
+  ChevronRight,
+  Play,
+  Pause,
+  LayoutTemplate,
+  Eye,
+} from 'lucide-react';
+import { BrandMark } from '../ui/BrandMark';
 
 const uiOptions = {
   canvasActions: {
@@ -35,7 +50,7 @@ function Whiteboard({ readOnly = false, theme = 'light', onToggleTheme }) {
 
   // Synchronize canvas background color according to theme
   const canvasDefaults = {
-    viewBackgroundColor: theme === 'dark' ? '#12161A' : '#F8F9FA',
+    viewBackgroundColor: theme === 'dark' ? '#FFFFFF' : '#F8F9FA',
     gridModeEnabled: false,
   };
 
@@ -68,7 +83,7 @@ function Whiteboard({ readOnly = false, theme = 'light', onToggleTheme }) {
           excalidrawAPI.updateScene({
             elements: readOnly ? validElements : rawElements,
             appState: {
-              viewBackgroundColor: theme === 'dark' ? '#12161A' : '#F8F9FA',
+              viewBackgroundColor: theme === 'dark' ? '#FFFFFF' : '#F8F9FA',
             },
           });
         }
@@ -91,7 +106,7 @@ function Whiteboard({ readOnly = false, theme = 'light', onToggleTheme }) {
     }
     excalidrawAPI.updateScene({
       appState: {
-        viewBackgroundColor: theme === 'dark' ? '#12161A' : '#F8F9FA',
+        viewBackgroundColor: theme === 'dark' ? '#FFFFFF' : '#F8F9FA',
       },
     });
   }, [theme, excalidrawAPI]);
@@ -263,21 +278,7 @@ function Whiteboard({ readOnly = false, theme = 'light', onToggleTheme }) {
                 title="Back to Dashboard"
                 aria-label="Back to Dashboard"
               >
-                <svg
-                  className="back-icon"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <line x1="19" y1="12" x2="5" y2="12" />
-                  <polyline points="12 19 5 12 12 5" />
-                </svg>
+                <ArrowLeft className="back-icon" size={16} aria-hidden="true" />
                 <span>Dashboard</span>
               </Link>
               <span className="header-divider" aria-hidden="true" />
@@ -285,9 +286,7 @@ function Whiteboard({ readOnly = false, theme = 'light', onToggleTheme }) {
           )}
 
           <div className="brand">
-            <span className="brand-mark" aria-hidden="true">
-              GFG
-            </span>
+            <BrandMark size={26} />
             {readOnly ? (
               <h1 className="board-title-static" title={title}>
                 {title}
@@ -314,32 +313,14 @@ function Whiteboard({ readOnly = false, theme = 'light', onToggleTheme }) {
               aria-label={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
               title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
             >
-              {theme === 'dark' ? (
-                /* Sun Icon */
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="5" />
-                  <line x1="12" y1="1" x2="12" y2="3" />
-                  <line x1="12" y1="21" x2="12" y2="23" />
-                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-                  <line x1="1" y1="12" x2="3" y2="12" />
-                  <line x1="21" y1="12" x2="23" y2="12" />
-                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-                </svg>
-              ) : (
-                /* Moon Icon */
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                </svg>
-              )}
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
             </button>
           )}
 
           {readOnly ? (
             <span className="student-view-badge">
-              <span className="badge-dot" aria-hidden="true" />
-              Student View (Read-Only)
+              <Eye size={14} aria-hidden="true" />
+              Student view · read-only
             </span>
           ) : (
             <>
@@ -350,42 +331,8 @@ function Whiteboard({ readOnly = false, theme = 'light', onToggleTheme }) {
                   onClick={handleShareLink}
                   aria-label="Share student link"
                 >
-                  {copyStatus ? (
-                    <svg
-                      className="btn-icon"
-                      width="15"
-                      height="15"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                  ) : (
-                    <svg
-                      className="btn-icon"
-                      width="15"
-                      height="15"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <circle cx="18" cy="5" r="3" />
-                      <circle cx="6" cy="12" r="3" />
-                      <circle cx="18" cy="19" r="3" />
-                      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-                      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-                    </svg>
-                  )}
-                  <span>{copyStatus ? 'Link Copied!' : 'Share Link'}</span>
+                  {copyStatus ? <Check className="btn-icon" size={15} aria-hidden="true" /> : <Share2 className="btn-icon" size={15} aria-hidden="true" />}
+                  <span>{copyStatus ? 'Link copied' : 'Share link'}</span>
                 </button>
               )}
 
@@ -424,20 +371,7 @@ function Whiteboard({ readOnly = false, theme = 'light', onToggleTheme }) {
                 title="Reset (0)"
                 aria-label="Reset to step 0"
               >
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <polygon points="19 20 9 12 19 4 19 20" />
-                  <line x1="5" y1="19" x2="5" y2="5" />
-                </svg>
+                <SkipBack size={15} aria-hidden="true" />
               </button>
 
               <button
@@ -448,19 +382,7 @@ function Whiteboard({ readOnly = false, theme = 'light', onToggleTheme }) {
                 title="Step Back (-1)"
                 aria-label="Step Back"
               >
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <polyline points="15 18 9 12 15 6" />
-                </svg>
+                <ChevronLeft size={17} aria-hidden="true" />
               </button>
 
               <button
@@ -471,14 +393,9 @@ function Whiteboard({ readOnly = false, theme = 'light', onToggleTheme }) {
                 aria-label={isPlaying ? 'Pause' : 'Play'}
               >
                 {isPlaying ? (
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <rect x="6" y="4" width="4" height="16" rx="1" />
-                    <rect x="14" y="4" width="4" height="16" rx="1" />
-                  </svg>
+                  <Pause size={15} fill="currentColor" aria-hidden="true" />
                 ) : (
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <polygon points="6 4 20 12 6 20 6 4" />
-                  </svg>
+                  <Play size={15} fill="currentColor" aria-hidden="true" />
                 )}
               </button>
 
@@ -490,19 +407,7 @@ function Whiteboard({ readOnly = false, theme = 'light', onToggleTheme }) {
                 title="Step Forward (+1)"
                 aria-label="Step Forward"
               >
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <polyline points="9 18 15 12 9 6" />
-                </svg>
+                <ChevronRight size={17} aria-hidden="true" />
               </button>
 
               <button
@@ -513,7 +418,7 @@ function Whiteboard({ readOnly = false, theme = 'light', onToggleTheme }) {
                 title="Show All"
                 aria-label="Show All elements"
               >
-                Show All
+                Show all
               </button>
             </div>
 
@@ -561,23 +466,8 @@ function Whiteboard({ readOnly = false, theme = 'light', onToggleTheme }) {
               aria-expanded={templatesOpen}
               aria-controls="dsa-templates-drawer"
             >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <rect x="3" y="3" width="7" height="7" rx="1" />
-                <rect x="14" y="3" width="7" height="7" rx="1" />
-                <rect x="3" y="14" width="7" height="7" rx="1" />
-                <rect x="14" y="14" width="7" height="7" rx="1" />
-              </svg>
-              <span>DSA Templates</span>
+              <LayoutTemplate size={16} aria-hidden="true" />
+              <span>DSA templates</span>
             </button>
 
             {templatesOpen && (

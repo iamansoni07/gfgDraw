@@ -50,198 +50,188 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     }
   };
 
+  const exportCardClass =
+    'ui-card ui-card-interactive flex flex-col items-start gap-2 p-3 text-left hover:border-[var(--ui-accent-border)]';
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-      <div
-        className="relative w-full max-w-lg p-6 bg-white dark:bg-[#161B22] rounded-3xl border border-zinc-200 dark:border-white/10 shadow-2xl space-y-5"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <div className="ui-modal-backdrop">
+      <div className="ui-modal max-w-lg" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-              <Users className="w-5 h-5" />
+        <div className="ui-modal-header">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="ui-icon-tile">
+              <Users />
             </div>
-            <div>
-              <h2 className="text-base font-black text-zinc-900 dark:text-white tracking-tight">
-                Studio Collaboration & Sharing
-              </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Share live peer sessions, present to students, or export smart files.
+            <div className="min-w-0">
+              <h2 className="ui-modal-title">Share & collaborate</h2>
+              <p className="ui-modal-subtitle">
+                Share live sessions, present to students, or export portable files.
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-white rounded-lg hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors"
-          >
-            <X className="w-4 h-4" />
+          <button type="button" onClick={onClose} className="ui-icon-btn -mr-1.5 -mt-1" aria-label="Close">
+            <X />
           </button>
         </div>
 
-        {/* Local-First vs Server Status Badge */}
-        {isLocalFirst ? (
-          <div className="p-3.5 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/20 space-y-1.5">
-            <div className="flex items-center justify-between">
+        <div className="ui-modal-body space-y-5">
+          {/* Local-First vs Server Status */}
+          {isLocalFirst ? (
+            <div className="rounded-xl border border-[var(--ui-accent-border)] bg-[var(--ui-accent-soft)] p-3 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="ui-live-dot" />
+                  <span className="text-[13px] font-semibold text-[var(--ui-accent-text)]">
+                    Local-first mode
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 text-[12px] text-[var(--ui-text-2)]">
+                  <HardDrive className="w-3.5 h-3.5" />
+                  <span>IndexedDB + multi-tab sync</span>
+                </div>
+              </div>
+              <p className="text-[12px] leading-relaxed text-[var(--ui-text-2)]">
+                Running without external servers. Your board is preserved in local browser storage and syncs across tabs in real-time. Share using room URLs or export self-contained smart files.
+              </p>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-blue-500/25 bg-blue-500/[0.07] p-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-60" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500" />
                 </span>
-                <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                  Local-First Mode
+                <span className="text-[13px] font-semibold text-blue-700 dark:text-blue-300">
+                  Live multiplayer relay active
                 </span>
               </div>
-              <div className="flex items-center gap-1 text-[11px] font-mono text-emerald-700/90 dark:text-emerald-300/80">
-                <HardDrive className="w-3 h-3" />
-                <span>IndexedDB + Multi-Tab Sync</span>
+              <div className="flex items-center gap-1.5 text-[12px] text-[var(--ui-text-2)]">
+                <Wifi className="w-3.5 h-3.5" />
+                <span>WebSocket connected</span>
               </div>
             </div>
-            <p className="text-[11px] text-zinc-600 dark:text-zinc-300 leading-relaxed">
-              Running without external servers. Your board is preserved in local browser storage and syncs across tabs in real-time. Share using room URLs or export self-contained smart files.
-            </p>
+          )}
+
+          {/* Room Info */}
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-2)] px-3 py-2">
+            <span className="text-[12px] text-[var(--ui-text-3)]">Session room</span>
+            <span className="font-mono text-[12px] font-medium text-[var(--ui-text)] select-all truncate">
+              {roomId}
+            </span>
           </div>
-        ) : (
-          <div className="p-3.5 rounded-2xl bg-blue-500/10 dark:bg-blue-500/15 border border-blue-500/20 flex items-center justify-between">
+
+          {/* Link 1: Editor Link */}
+          <div>
+            <label className="ui-label flex items-center gap-1.5">
+              <Edit3 className="w-3.5 h-3.5 text-[var(--ui-accent-text)]" />
+              <span>Editor link</span>
+              <span className="text-[var(--ui-text-3)] font-normal">· Full drafting access</span>
+            </label>
             <div className="flex items-center gap-2">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500" />
-              </span>
-              <span className="text-xs font-bold text-blue-800 dark:text-blue-300">
-                Live Multiplayer Relay Active
-              </span>
-            </div>
-            <div className="flex items-center gap-1 text-[11px] font-mono text-blue-700/90 dark:text-blue-300/80">
-              <Wifi className="w-3 h-3" />
-              <span>WebSocket Connected</span>
+              <input
+                type="text"
+                readOnly
+                value={editorUrl}
+                className="ui-input flex-1 min-w-0 font-mono text-[12px] select-all"
+              />
+              <button
+                type="button"
+                onClick={() => copyToClipboard(editorUrl, 'edit')}
+                className="ui-btn ui-btn-primary shrink-0 min-w-[88px]"
+              >
+                {copiedRole === 'edit' ? (
+                  <>
+                    <Check />
+                    <span>Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy />
+                    <span>Copy</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
-        )}
 
-        {/* Room Info */}
-        <div className="px-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-white/5 border border-zinc-200/80 dark:border-white/5 flex items-center justify-between text-xs">
-          <span className="text-zinc-500 dark:text-zinc-400 font-medium">Session Room:</span>
-          <span className="font-mono font-bold text-zinc-800 dark:text-zinc-200 select-all">
-            {roomId}
-          </span>
+          {/* Link 2: Read-Only Viewer Link */}
+          <div>
+            <label className="ui-label flex items-center gap-1.5">
+              <Eye className="w-3.5 h-3.5 text-amber-500" />
+              <span>Spectator link</span>
+              <span className="text-[var(--ui-text-3)] font-normal">· Read-only, student safe</span>
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                readOnly
+                value={viewerUrl}
+                className="ui-input flex-1 min-w-0 font-mono text-[12px] select-all"
+              />
+              <button
+                type="button"
+                onClick={() => copyToClipboard(viewerUrl, 'view')}
+                className="ui-btn ui-btn-secondary shrink-0 min-w-[88px]"
+              >
+                {copiedRole === 'view' ? (
+                  <>
+                    <Check className="text-[var(--ui-accent-text)]" />
+                    <span className="text-[var(--ui-accent-text)]">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy />
+                    <span>Copy</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Portable Smart File Sharing Options */}
+          {(onExportCanvas || onExportPNG || onExportSVG) && (
+            <div className="space-y-2.5 pt-4 border-t border-[var(--ui-border-subtle)]">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="ui-section-label">Portable export</span>
+                <span className="text-[11px] text-[var(--ui-text-3)]">No server required</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {onExportCanvas && (
+                  <button type="button" onClick={onExportCanvas} className={exportCardClass}>
+                    <FileCode2 className="w-4 h-4 text-[var(--ui-accent-text)]" />
+                    <div>
+                      <div className="font-mono text-[12px] font-medium text-[var(--ui-text)]">.canvas</div>
+                      <div className="text-[11px] text-[var(--ui-text-3)]">JSON Canvas 1.0</div>
+                    </div>
+                  </button>
+                )}
+                {onExportPNG && (
+                  <button type="button" onClick={onExportPNG} className={exportCardClass}>
+                    <Image className="w-4 h-4 text-[var(--ui-accent-text)]" />
+                    <div>
+                      <div className="text-[13px] font-medium text-[var(--ui-text)]">Smart PNG</div>
+                      <div className="text-[11px] text-[var(--ui-text-3)]">Embedded scene</div>
+                    </div>
+                  </button>
+                )}
+                {onExportSVG && (
+                  <button type="button" onClick={onExportSVG} className={exportCardClass}>
+                    <FileText className="w-4 h-4 text-[var(--ui-accent-text)]" />
+                    <div>
+                      <div className="text-[13px] font-medium text-[var(--ui-text)]">Smart SVG</div>
+                      <div className="text-[11px] text-[var(--ui-text-3)]">Vector embed</div>
+                    </div>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
-
-        {/* Link 1: Editor Link */}
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-            <Edit3 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span>Editor Link (Full Studio Drafting Access)</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              readOnly
-              value={editorUrl}
-              className="flex-1 px-3 py-2 text-xs font-mono bg-zinc-50 dark:bg-black/30 border border-zinc-200 dark:border-white/10 rounded-xl text-zinc-700 dark:text-zinc-300 outline-none select-all"
-            />
-            <button
-              type="button"
-              onClick={() => copyToClipboard(editorUrl, 'edit')}
-              className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 rounded-xl shadow-md shadow-emerald-600/20 transition-all flex-shrink-0"
-            >
-              {copiedRole === 'edit' ? (
-                <>
-                  <Check className="w-3.5 h-3.5" />
-                  <span>Copied!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>Copy</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Link 2: Read-Only Viewer Link */}
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-            <Eye className="w-3.5 h-3.5 text-amber-500" />
-            <span>Spectator Link (Student Safe, Read-Only)</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              readOnly
-              value={viewerUrl}
-              className="flex-1 px-3 py-2 text-xs font-mono bg-zinc-50 dark:bg-black/30 border border-zinc-200 dark:border-white/10 rounded-xl text-zinc-700 dark:text-zinc-300 outline-none select-all"
-            />
-            <button
-              type="button"
-              onClick={() => copyToClipboard(viewerUrl, 'view')}
-              className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white bg-zinc-100 dark:bg-white/10 hover:bg-zinc-200 dark:hover:bg-white/20 border border-zinc-200 dark:border-white/10 rounded-xl transition-all flex-shrink-0"
-            >
-              {copiedRole === 'view' ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-500" />
-                  <span className="text-emerald-500">Copied!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>Copy</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Portable Smart File Sharing Options */}
-        {(onExportCanvas || onExportPNG || onExportSVG) && (
-          <div className="pt-2 border-t border-zinc-100 dark:border-white/5 space-y-2">
-            <div className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-              Portable File Export (Zero Server Required)
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {onExportCanvas && (
-                <button
-                  type="button"
-                  onClick={onExportCanvas}
-                  className="flex flex-col items-center justify-center p-2.5 rounded-xl border border-zinc-200 dark:border-white/10 hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all text-center group"
-                >
-                  <FileCode2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mb-1 group-hover:scale-110 transition-transform" />
-                  <span className="text-[11px] font-bold text-zinc-800 dark:text-zinc-200">.canvas</span>
-                  <span className="text-[9px] text-zinc-400">JSON Canvas 1.0</span>
-                </button>
-              )}
-              {onExportPNG && (
-                <button
-                  type="button"
-                  onClick={onExportPNG}
-                  className="flex flex-col items-center justify-center p-2.5 rounded-xl border border-zinc-200 dark:border-white/10 hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all text-center group"
-                >
-                  <Image className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mb-1 group-hover:scale-110 transition-transform" />
-                  <span className="text-[11px] font-bold text-zinc-800 dark:text-zinc-200">Smart PNG</span>
-                  <span className="text-[9px] text-zinc-400">Embedded Scene</span>
-                </button>
-              )}
-              {onExportSVG && (
-                <button
-                  type="button"
-                  onClick={onExportSVG}
-                  className="flex flex-col items-center justify-center p-2.5 rounded-xl border border-zinc-200 dark:border-white/10 hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all text-center group"
-                >
-                  <FileText className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mb-1 group-hover:scale-110 transition-transform" />
-                  <span className="text-[11px] font-bold text-zinc-800 dark:text-zinc-200">Smart SVG</span>
-                  <span className="text-[9px] text-zinc-400">Vector Embed</span>
-                </button>
-              )}
-            </div>
-          </div>
-        )}
 
         {/* Footer Note */}
-        <div className="pt-2 border-t border-zinc-100 dark:border-white/5 flex items-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
-          <Shield className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-          <span>Real-time Yjs CRDT synchronization with IndexedDB browser persistence.</span>
+        <div className="ui-modal-footer justify-start text-[12px] text-[var(--ui-text-3)]">
+          <Shield className="w-3.5 h-3.5 text-[var(--ui-accent-text)] shrink-0" />
+          <span>Real-time Yjs CRDT sync with IndexedDB browser persistence.</span>
         </div>
       </div>
     </div>

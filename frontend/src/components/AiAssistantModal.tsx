@@ -82,8 +82,6 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
 
   if (!isOpen) return null;
 
-  const isLight = theme === 'light';
-
   // Call the user's selected LLM API
   const callLlm = async (systemInstruction: string, userPrompt: string): Promise<string> => {
     const key = apiKeys[provider];
@@ -331,71 +329,55 @@ Output ONLY the mermaid block, no prose.`;
     });
   };
 
+  const workflowTabs: { id: WorkflowTab; label: string; icon: React.ReactNode }[] = [
+    { id: 'prompt-diagram', label: 'Prompt to diagram', icon: <Sparkles /> },
+    { id: 'schema-erd', label: 'SQL / Prisma to ERD', icon: <Database /> },
+    { id: 'auto-tidy', label: 'Auto-tidy', icon: <Grid /> },
+  ];
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-text">
-      <div
-        className={`w-full max-w-xl rounded-xl border shadow-2xl overflow-hidden flex flex-col transition-all ${
-          isLight
-            ? 'bg-white border-zinc-200 text-zinc-900'
-            : 'bg-[#12161F] border-[#1F2633] text-zinc-100'
-        }`}
-      >
+    <div className="ui-modal-backdrop select-text">
+      <div className="ui-modal max-w-xl">
         {/* Modal Header */}
-        <div
-          className={`h-12 px-4 flex items-center justify-between border-b shrink-0 ${
-            isLight ? 'border-zinc-200 bg-zinc-50' : 'border-[#1F2633] bg-[#161B22]'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-emerald-500" />
-            <h2 className="text-xs font-bold uppercase tracking-wider font-mono">
-              BYOK AI Architect & Assistant
-            </h2>
+        <div className="ui-modal-header">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="ui-icon-tile">
+              <Sparkles />
+            </div>
+            <div className="min-w-0">
+              <h2 className="ui-modal-title">AI assistant</h2>
+              <p className="ui-modal-subtitle">Bring your own key to generate and tidy diagrams</p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 -mr-1.5 -mt-1">
             <button
               onClick={() => setShowKeyConfig(!showKeyConfig)}
-              className={`p-1.5 rounded transition-colors ${
-                showKeyConfig
-                  ? 'bg-emerald-500/20 text-emerald-500'
-                  : 'text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200'
-              }`}
+              className={`ui-icon-btn ${showKeyConfig ? 'is-active' : ''}`}
               title="Configure API Keys"
             >
-              <Key className="w-4 h-4" />
+              <Key />
             </button>
-            <button
-              onClick={onClose}
-              className="p-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
-            >
-              <X className="w-4 h-4" />
+            <button onClick={onClose} className="ui-icon-btn" aria-label="Close">
+              <X />
             </button>
           </div>
         </div>
 
         {/* API Key Configuration Drawer (collapsible) */}
         {showKeyConfig && (
-          <div
-            className={`p-4 border-b space-y-3 text-xs ${
-              isLight ? 'bg-zinc-100/70 border-zinc-200' : 'bg-[#161B22]/90 border-[#1F2633]'
-            }`}
-          >
-            <div className="flex items-center justify-between font-mono text-[11px] text-zinc-400">
-              <span>LOCAL API KEY STORAGE (BYOK)</span>
-              <span>Keys stay in your browser</span>
+          <div className="shrink-0 px-5 py-4 space-y-3 border-b border-[var(--ui-border-subtle)] bg-[var(--ui-surface-2)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="ui-section-label">API keys</span>
+              <span className="text-[11.5px] text-[var(--ui-text-3)]">Keys stay in your browser</span>
             </div>
 
-            <div className="flex gap-2">
+            <div className="ui-segmented w-full overflow-x-auto">
               {(['gemini', 'openai', 'anthropic', 'ollama'] as Provider[]).map((prov) => (
                 <button
                   key={prov}
                   onClick={() => saveConfig(apiKeys, prov)}
-                  className={`px-2.5 py-1 rounded text-xs font-mono uppercase transition-colors ${
-                    provider === prov
-                      ? 'bg-emerald-600 text-white font-semibold'
-                      : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-300'
-                  }`}
+                  className={`ui-segment flex-1 capitalize ${provider === prov ? 'is-active is-accent' : ''}`}
                 >
                   {prov}
                 </button>
@@ -403,7 +385,7 @@ Output ONLY the mermaid block, no prose.`;
             </div>
 
             <div>
-              <label className="block text-[11px] font-mono text-zinc-400 mb-1">
+              <label className="ui-label">
                 {provider === 'ollama' ? 'Ollama Endpoint URL' : `${provider.toUpperCase()} API Key`}
               </label>
               <input
@@ -417,60 +399,33 @@ Output ONLY the mermaid block, no prose.`;
                     ? 'http://localhost:11434'
                     : `Paste your ${provider.toUpperCase()} key...`
                 }
-                className="w-full px-3 py-1.5 text-xs font-mono rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 focus:outline-hidden focus:border-emerald-500"
+                className="ui-input font-mono text-[12px]"
               />
             </div>
           </div>
         )}
 
         {/* Workflow Tabs */}
-        <div
-          className={`h-10 px-3 flex items-center gap-2 border-b shrink-0 text-xs ${
-            isLight ? 'border-zinc-200 bg-white' : 'border-[#1F2633] bg-[#12161F]'
-          }`}
-        >
-          <button
-            onClick={() => setActiveTab('prompt-diagram')}
-            className={`flex items-center gap-1.5 py-1.5 px-2.5 rounded font-mono text-xs transition-colors ${
-              activeTab === 'prompt-diagram'
-                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 font-semibold border border-emerald-300 dark:border-emerald-800'
-                : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Prompt to Diagram</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('schema-erd')}
-            className={`flex items-center gap-1.5 py-1.5 px-2.5 rounded font-mono text-xs transition-colors ${
-              activeTab === 'schema-erd'
-                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 font-semibold border border-emerald-300 dark:border-emerald-800'
-                : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'
-            }`}
-          >
-            <Database className="w-3.5 h-3.5" />
-            <span>SQL / Prisma to ERD</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('auto-tidy')}
-            className={`flex items-center gap-1.5 py-1.5 px-2.5 rounded font-mono text-xs transition-colors ${
-              activeTab === 'auto-tidy'
-                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 font-semibold border border-emerald-300 dark:border-emerald-800'
-                : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'
-            }`}
-          >
-            <Grid className="w-3.5 h-3.5" />
-            <span>Auto-Tidy Selection</span>
-          </button>
+        <div className="shrink-0 px-5 pt-4">
+          <div className="ui-segmented w-full overflow-x-auto">
+            {workflowTabs.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setActiveTab(t.id)}
+                className={`ui-segment flex-1 whitespace-nowrap ${activeTab === t.id ? 'is-active is-accent' : ''}`}
+              >
+                {t.icon}
+                <span>{t.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Tab Body */}
-        <div className="p-4 space-y-3">
+        <div className="ui-modal-body space-y-4">
           {activeTab === 'prompt-diagram' && (
             <div className="space-y-3">
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-[13px] leading-relaxed text-[var(--ui-text-2)]">
                 Describe any distributed system, flowchart, or algorithm in plain English.
                 The assistant will generate native GFG Draw nodes with DAG auto-layout.
               </p>
@@ -479,11 +434,11 @@ Output ONLY the mermaid block, no prose.`;
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder="e.g. Scalable microservices video streaming pipeline with CDN, transcoding worker queue, and S3 object storage..."
                 rows={4}
-                className="w-full p-2.5 text-xs font-mono rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/60 focus:outline-hidden focus:border-emerald-500 resize-none leading-relaxed"
+                className="ui-input resize-none"
               />
               {/* Quick suggestions */}
-              <div className="flex flex-wrap gap-1.5 text-[11px]">
-                <span className="text-zinc-400">Try:</span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[12px] text-[var(--ui-text-3)] mr-0.5">Try</span>
                 {[
                   'OAuth2 Authentication Flow',
                   'Event-Driven Order Processing with Kafka',
@@ -492,7 +447,7 @@ Output ONLY the mermaid block, no prose.`;
                   <button
                     key={s}
                     onClick={() => setPrompt(s)}
-                    className="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 hover:bg-emerald-500/10 hover:text-emerald-500 text-zinc-600 dark:text-zinc-400 transition-colors"
+                    className="inline-flex items-center h-6 px-2.5 rounded-full border border-[var(--ui-border)] bg-[var(--ui-surface-2)] text-[12px] text-[var(--ui-text-2)] transition-colors hover:border-[var(--ui-accent-border)] hover:bg-[var(--ui-accent-soft)] hover:text-[var(--ui-accent-text)]"
                   >
                     {s}
                   </button>
@@ -503,34 +458,37 @@ Output ONLY the mermaid block, no prose.`;
 
           {activeTab === 'schema-erd' && (
             <div className="space-y-3">
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Paste SQL DDL (`CREATE TABLE ...`) or Prisma schema. Generates interconnected ERD entities with fields, types, and foreign key relations.
+              <p className="text-[13px] leading-relaxed text-[var(--ui-text-2)]">
+                Paste SQL DDL (<code className="font-mono text-[12px]">CREATE TABLE ...</code>) or a Prisma schema. Generates interconnected ERD entities with fields, types, and foreign key relations.
               </p>
               <textarea
                 value={schemaInput}
                 onChange={(e) => setSchemaInput(e.target.value)}
                 placeholder="CREATE TABLE users (&#10;  id SERIAL PRIMARY KEY,&#10;  email VARCHAR(255)&#10;);&#10;&#10;CREATE TABLE orders (&#10;  id SERIAL PRIMARY KEY,&#10;  user_id INT REFERENCES users(id),&#10;  total DECIMAL&#10;);"
                 rows={5}
-                className="w-full p-2.5 text-xs font-mono rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/60 focus:outline-hidden focus:border-emerald-500 resize-none leading-relaxed"
+                className="ui-input font-mono text-[12px] resize-none"
               />
             </div>
           )}
 
           {activeTab === 'auto-tidy' && (
             <div className="space-y-3">
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-[13px] leading-relaxed text-[var(--ui-text-2)]">
                 Organize unaligned nodes into clean, spaced orthogonal hierarchies.
               </p>
               <div
-                className={`p-3 rounded border text-xs font-mono ${
+                className={`flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-[13px] ${
                   selectedNodes.length > 0
-                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                    : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-500'
+                    ? 'border-[var(--ui-accent-border)] bg-[var(--ui-accent-soft)] text-[var(--ui-accent-text)]'
+                    : 'border-[var(--ui-border)] bg-[var(--ui-surface-2)] text-[var(--ui-text-2)]'
                 }`}
               >
-                {selectedNodes.length > 0
-                  ? `Selected nodes to tidy: ${selectedNodes.length} elements`
-                  : `No selection — will tidy all ${Object.keys(nodes).length} nodes on current page.`}
+                <Grid className="w-4 h-4 shrink-0 opacity-80" />
+                <span>
+                  {selectedNodes.length > 0
+                    ? `Selected nodes to tidy: ${selectedNodes.length} elements`
+                    : `No selection — will tidy all ${Object.keys(nodes).length} nodes on current page.`}
+                </span>
               </div>
             </div>
           )}
@@ -538,16 +496,16 @@ Output ONLY the mermaid block, no prose.`;
           {/* Status Message */}
           {statusMsg && (
             <div
-              className={`p-2.5 rounded text-xs flex items-center gap-2 ${
+              className={`flex items-start gap-2 rounded-lg border px-3 py-2.5 text-[13px] ${
                 statusMsg.type === 'success'
-                  ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-500'
-                  : 'bg-red-500/10 border border-red-500/30 text-red-500'
+                  ? 'border-[var(--ui-accent-border)] bg-[var(--ui-accent-soft)] text-[var(--ui-accent-text)]'
+                  : 'border-[var(--ui-danger-border)] bg-[var(--ui-danger-soft)] text-[var(--ui-danger)]'
               }`}
             >
               {statusMsg.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-px" />
               ) : (
-                <AlertCircle className="w-4 h-4 shrink-0" />
+                <AlertCircle className="w-4 h-4 shrink-0 mt-px" />
               )}
               <span>{statusMsg.text}</span>
             </div>
@@ -555,21 +513,14 @@ Output ONLY the mermaid block, no prose.`;
         </div>
 
         {/* Modal Footer */}
-        <div
-          className={`p-3 px-4 flex items-center justify-between border-t shrink-0 ${
-            isLight ? 'border-zinc-200 bg-zinc-50' : 'border-[#1F2633] bg-[#161B22]'
-          }`}
-        >
-          <div className="text-[11px] font-mono text-zinc-400 flex items-center gap-1">
-            <span>Provider:</span>
-            <span className="font-semibold text-emerald-500 uppercase">{provider}</span>
+        <div className="ui-modal-footer justify-between">
+          <div className="flex items-center gap-1.5 text-[12px] text-[var(--ui-text-3)] min-w-0">
+            <span className="hidden sm:inline">Provider</span>
+            <span className="ui-badge ui-badge-accent capitalize">{provider}</span>
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              onClick={onClose}
-              className="px-3 py-1.5 rounded text-xs font-medium text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-            >
+            <button onClick={onClose} className="ui-btn ui-btn-ghost">
               Close
             </button>
 
@@ -577,10 +528,10 @@ Output ONLY the mermaid block, no prose.`;
               <button
                 onClick={handleGenerateArchitecture}
                 disabled={isLoading || !prompt.trim()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 transition-colors shadow-xs"
+                className="ui-btn ui-btn-primary"
               >
-                {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                <span>Generate Diagram</span>
+                {isLoading ? <Loader2 className="animate-spin" /> : <Send />}
+                <span>Generate diagram</span>
               </button>
             )}
 
@@ -588,20 +539,17 @@ Output ONLY the mermaid block, no prose.`;
               <button
                 onClick={handleGenerateErd}
                 disabled={isLoading || !schemaInput.trim()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 transition-colors shadow-xs"
+                className="ui-btn ui-btn-primary"
               >
-                {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Database className="w-3.5 h-3.5" />}
+                {isLoading ? <Loader2 className="animate-spin" /> : <Database />}
                 <span>Generate ERD</span>
               </button>
             )}
 
             {activeTab === 'auto-tidy' && (
-              <button
-                onClick={handleAutoTidySelection}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white transition-colors shadow-xs"
-              >
-                <Grid className="w-3.5 h-3.5" />
-                <span>Apply Auto-Tidy</span>
+              <button onClick={handleAutoTidySelection} className="ui-btn ui-btn-primary">
+                <Grid />
+                <span>Apply auto-tidy</span>
               </button>
             )}
           </div>

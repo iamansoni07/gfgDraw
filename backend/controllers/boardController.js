@@ -35,7 +35,7 @@ const updateBoard = async (req, res) => {
         ...(title !== undefined && { title }),
         ...(elements !== undefined && { elements }),
       },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!board) {

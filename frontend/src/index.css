@@ -1,37 +1,157 @@
 @import "tailwindcss";
+@import "./styles/ui.css";
 
-:root {
-  --text: #c5d0c8;
-  --text-h: #e8f3ea;
-  --bg: #070a08;
-  --border: #1c2a1f;
-  --code-bg: #101610;
-  --accent: #2f8f46;
-  --accent-bg: rgba(47, 143, 70, 0.14);
-  --accent-border: rgba(47, 143, 70, 0.5);
-  --social-bg: rgba(18, 26, 20, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+/* --------------------------------------------------------------------------
+   Dark variant: follow the in-app theme (data-theme / .dark), not the OS.
+   The studio wraps itself in `.dark`; the app root sets [data-theme].
+   -------------------------------------------------------------------------- */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+/* --------------------------------------------------------------------------
+   Design tokens → Tailwind theme
+   `emerald` is remapped to the GFG Draw brand green and `zinc` to a cool,
+   Linear-style neutral so every existing utility inherits the new palette.
+   -------------------------------------------------------------------------- */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --color-emerald-50: #edfbf3;
+  --color-emerald-100: #d3f5e1;
+  --color-emerald-200: #a9e9c3;
+  --color-emerald-300: #73d59f;
+  --color-emerald-400: #3dbd79;
+  --color-emerald-500: #19a25e;
+  --color-emerald-600: #0f8a4e;
+  --color-emerald-700: #0d6e41;
+  --color-emerald-800: #0f5736;
+  --color-emerald-900: #0e472e;
+  --color-emerald-950: #052818;
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  --color-zinc-50: #f8f9fb;
+  --color-zinc-100: #f1f3f6;
+  --color-zinc-200: #e4e7ec;
+  --color-zinc-300: #cdd2da;
+  --color-zinc-400: #9aa1ad;
+  --color-zinc-500: #6b7280;
+  --color-zinc-600: #4b5262;
+  --color-zinc-700: #353a47;
+  --color-zinc-800: #23272f;
+  --color-zinc-900: #16191f;
+  --color-zinc-950: #0d0f13;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+
+  --animate-ui-fade: ui-fade 140ms ease-out;
+  --animate-ui-pop: ui-pop 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* --------------------------------------------------------------------------
+   Semantic UI tokens (shared by dashboard, studio and all overlays)
+   -------------------------------------------------------------------------- */
+:root,
+:root[data-theme='light'] {
+  --ui-accent: #0f8a4e;
+  --ui-accent-hover: #0d6e41;
+  --ui-accent-fg: #ffffff;
+  --ui-accent-soft: rgba(15, 138, 78, 0.09);
+  --ui-accent-soft-strong: rgba(15, 138, 78, 0.16);
+  --ui-accent-border: rgba(15, 138, 78, 0.28);
+  --ui-accent-text: #0d6e41;
+  --ui-ring: rgba(15, 138, 78, 0.22);
+
+  --ui-bg: #f7f8fa;
+  --ui-canvas: #fafafa;
+  --ui-surface: #ffffff;
+  --ui-surface-2: #f6f7f9;
+  --ui-surface-3: #eef0f3;
+  --ui-surface-glass: rgba(255, 255, 255, 0.82);
+  --ui-hover: rgba(15, 17, 21, 0.05);
+  --ui-active: rgba(15, 17, 21, 0.08);
+
+  --ui-border: #e6e8ec;
+  --ui-border-subtle: #eef0f3;
+  --ui-border-strong: #d5d9e0;
+
+  --ui-text: #0f1115;
+  --ui-text-2: #4b5262;
+  --ui-text-3: #8a919e;
+  --ui-text-inverse: #ffffff;
+
+  --ui-danger: #dc2626;
+  --ui-danger-soft: rgba(220, 38, 38, 0.08);
+  --ui-danger-border: rgba(220, 38, 38, 0.25);
+  --ui-warning: #b45309;
+  --ui-warning-soft: rgba(217, 119, 6, 0.1);
+  --ui-warning-border: rgba(217, 119, 6, 0.28);
+
+  --ui-overlay: rgba(15, 17, 21, 0.32);
+  --ui-shadow-xs: 0 1px 2px rgba(15, 17, 21, 0.05);
+  --ui-shadow-sm: 0 1px 2px rgba(15, 17, 21, 0.04), 0 1px 3px rgba(15, 17, 21, 0.06);
+  --ui-shadow-md: 0 4px 12px -2px rgba(15, 17, 21, 0.08), 0 2px 4px -2px rgba(15, 17, 21, 0.05);
+  --ui-shadow-lg: 0 16px 40px -8px rgba(15, 17, 21, 0.14), 0 4px 12px -4px rgba(15, 17, 21, 0.06);
+  --ui-shadow-xl: 0 24px 64px -12px rgba(15, 17, 21, 0.22), 0 0 0 1px rgba(15, 17, 21, 0.04);
+  --ui-grid-dot: rgba(15, 17, 21, 0.07);
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'],
+.dark {
+  --ui-accent: #19a25e;
+  --ui-accent-hover: #3dbd79;
+  --ui-accent-fg: #ffffff;
+  --ui-accent-soft: rgba(61, 189, 121, 0.1);
+  --ui-accent-soft-strong: rgba(61, 189, 121, 0.18);
+  --ui-accent-border: rgba(61, 189, 121, 0.3);
+  --ui-accent-text: #5fd394;
+  --ui-ring: rgba(61, 189, 121, 0.28);
+
+  --ui-bg: #0b0d11;
+  --ui-canvas: #0d0f13;
+  --ui-surface: #14161b;
+  --ui-surface-2: #191c22;
+  --ui-surface-3: #20242c;
+  --ui-surface-glass: rgba(20, 22, 27, 0.82);
+  --ui-hover: rgba(255, 255, 255, 0.05);
+  --ui-active: rgba(255, 255, 255, 0.08);
+
+  --ui-border: rgba(255, 255, 255, 0.075);
+  --ui-border-subtle: rgba(255, 255, 255, 0.045);
+  --ui-border-strong: rgba(255, 255, 255, 0.13);
+
+  --ui-text: #eceef1;
+  --ui-text-2: #a6acb8;
+  --ui-text-3: #6e7584;
+  --ui-text-inverse: #0f1115;
+
+  --ui-danger: #f87171;
+  --ui-danger-soft: rgba(248, 113, 113, 0.1);
+  --ui-danger-border: rgba(248, 113, 113, 0.28);
+  --ui-warning: #fbbf24;
+  --ui-warning-soft: rgba(251, 191, 36, 0.1);
+  --ui-warning-border: rgba(251, 191, 36, 0.26);
+
+  --ui-overlay: rgba(0, 0, 0, 0.6);
+  --ui-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ui-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.02);
+  --ui-shadow-md: 0 6px 16px -4px rgba(0, 0, 0, 0.5);
+  --ui-shadow-lg: 0 20px 48px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --ui-shadow-xl: 0 32px 80px -16px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --ui-grid-dot: rgba(255, 255, 255, 0.07);
+
+  color-scheme: dark;
+}
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
 html,
 body,
 #root {
@@ -39,20 +159,97 @@ body,
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: #070a08;
+}
+
+html {
+  background: var(--ui-bg);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'ss01';
+  letter-spacing: -0.006em;
+  color: var(--ui-text);
+  background: var(--ui-bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 #root {
   min-height: 100vh;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
 p {
   margin: 0;
 }
+
+::selection {
+  background: var(--ui-accent-soft-strong);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+/* Text fields carry their own focus treatment (border + ring) */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--ui-border-strong);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@keyframes ui-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ui-pop {
+  from { opacity: 0; transform: translateY(4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes ui-slide-in-right {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes ui-slide-in-left {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
