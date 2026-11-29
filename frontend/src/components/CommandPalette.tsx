@@ -464,103 +464,105 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-24 bg-black/40 backdrop-blur-xs select-none animate-in fade-in duration-100"
+      className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh] bg-[var(--ui-overlay)] backdrop-blur-[2px] select-none animate-in fade-in duration-100"
       onClick={onClose}
     >
       <div
-        className="w-[560px] max-w-[90vw] rounded-lg border shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
-        style={{
-          backgroundColor: theme === 'dark' ? '#11151D' : '#FFFFFF',
-          borderColor: theme === 'dark' ? '#1F2633' : '#E4E4E7',
-        }}
+        className="w-full max-w-[640px] flex flex-col max-h-[76vh] overflow-hidden rounded-2xl border border-[var(--ui-border)] bg-[var(--ui-surface)] text-[var(--ui-text)] shadow-[var(--ui-shadow-xl)] animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
         {/* Search Input Bar */}
-        <div className="flex items-center gap-2.5 px-3.5 py-3 border-b border-zinc-200 dark:border-[#1F2633]">
-          <Search className="w-4 h-4 text-zinc-400" />
+        <div className="shrink-0 flex items-center gap-3 px-4 h-14 border-b border-[var(--ui-border-subtle)]">
+          <Search className="w-[18px] h-[18px] shrink-0 text-[var(--ui-text-3)]" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search commands, tools, or actions..."
-            className="w-full bg-transparent text-sm font-sans outline-none placeholder-zinc-400 text-zinc-900 dark:text-zinc-100"
+            className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[15px] text-[var(--ui-text)] placeholder:text-[var(--ui-text-3)]"
           />
-          <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500 border border-zinc-200 dark:border-zinc-700">
-            ESC
-          </kbd>
+          <kbd className="ui-kbd shrink-0">Esc</kbd>
         </div>
 
         {/* Commands List */}
-        <div className="max-h-[380px] overflow-y-auto p-1.5 divide-y divide-transparent">
+        <div className="flex-1 min-h-0 max-h-[400px] overflow-y-auto p-2">
           {filteredCommands.length === 0 ? (
-            <div className="p-8 text-center text-sm font-mono text-zinc-400">
-              No matching commands found.
+            <div className="ui-empty">
+              <div className="ui-empty-icon">
+                <Search className="w-5 h-5" />
+              </div>
+              <div className="ui-empty-title">No results</div>
+              <p>No matching commands found.</p>
             </div>
           ) : (
             filteredCommands.map((cmd, idx) => {
               const isSelected = idx === selectedIndex;
+              const showGroup = idx === 0 || filteredCommands[idx - 1].category !== cmd.category;
               return (
-                <button
-                  key={cmd.id}
-                  type="button"
-                  disabled={cmd.disabled}
-                  onClick={() => {
-                    cmd.perform();
-                    onClose();
-                  }}
-                  onMouseEnter={() => setSelectedIndex(idx)}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded text-xs transition-colors ${
-                    isSelected
-                      ? 'bg-emerald-500 text-white font-medium'
-                      : cmd.disabled
-                      ? 'opacity-35 text-zinc-400 pointer-events-none'
-                      : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className={isSelected ? 'text-white' : 'text-zinc-500'}>{cmd.icon}</span>
-                    <span>{cmd.title}</span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`text-[10px] uppercase font-mono tracking-wider ${
-                        isSelected ? 'text-white/80' : 'text-zinc-400'
-                      }`}
-                    >
+                <React.Fragment key={cmd.id}>
+                  {showGroup && (
+                    <div className={`ui-section-label px-2.5 pb-1.5 ${idx === 0 ? 'pt-1.5' : 'pt-3.5'}`}>
                       {cmd.category}
-                    </span>
-                    {cmd.shortcut && (
-                      <kbd
-                        className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
-                          isSelected
-                            ? 'bg-white/20 text-white'
-                            : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 border border-zinc-200 dark:border-zinc-700'
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    disabled={cmd.disabled}
+                    onClick={() => {
+                      cmd.perform();
+                      onClose();
+                    }}
+                    onMouseEnter={() => setSelectedIndex(idx)}
+                    className={`relative w-full flex items-center justify-between gap-3 h-9 px-2.5 rounded-lg text-left text-[13px] transition-colors ${
+                      isSelected
+                        ? 'bg-[var(--ui-hover)] text-[var(--ui-text)]'
+                        : 'text-[var(--ui-text-2)]'
+                    } ${cmd.disabled ? 'opacity-40 pointer-events-none' : ''}`}
+                  >
+                    {isSelected && (
+                      <span className="absolute left-0 top-2 bottom-2 w-[2px] rounded-full bg-[var(--ui-accent)]" />
+                    )}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`flex items-center justify-center w-6 h-6 shrink-0 rounded-md border border-[var(--ui-border-subtle)] bg-[var(--ui-surface-2)] ${
+                          isSelected ? 'text-[var(--ui-text)]' : 'text-[var(--ui-text-3)]'
                         }`}
                       >
-                        {cmd.shortcut}
-                      </kbd>
-                    )}
-                  </div>
-                </button>
+                        {cmd.icon}
+                      </span>
+                      <span className={`truncate ${isSelected ? 'font-medium' : ''}`}>{cmd.title}</span>
+                    </div>
+
+                    {cmd.shortcut && <kbd className="ui-kbd shrink-0">{cmd.shortcut}</kbd>}
+                  </button>
+                </React.Fragment>
               );
             })
           )}
         </div>
 
         {/* Footer Hint */}
-        <div className="flex items-center justify-between px-3.5 py-2 border-t border-zinc-200 dark:border-[#1F2633] text-[10px] font-mono text-zinc-400 bg-zinc-50 dark:bg-[#0E1218]">
-          <div className="flex items-center gap-3">
-            <span>↑↓ Navigate</span>
-            <span>↵ Select</span>
-            <span>Esc Dismiss</span>
+        <div className="shrink-0 flex items-center justify-between gap-3 px-4 h-10 border-t border-[var(--ui-border-subtle)] bg-[var(--ui-surface-2)] text-[12px] text-[var(--ui-text-3)]">
+          <div className="flex items-center gap-4">
+            <span className="flex items-center gap-1.5">
+              <kbd className="ui-kbd">↑</kbd>
+              <kbd className="ui-kbd">↓</kbd>
+              <span>Navigate</span>
+            </span>
+            <span className="flex items-center gap-1.5">
+              <kbd className="ui-kbd">↵</kbd>
+              <span>Select</span>
+            </span>
+            <span className="hidden sm:flex items-center gap-1.5">
+              <kbd className="ui-kbd">Esc</kbd>
+              <span>Close</span>
+            </span>
           </div>
-          <span className="text-emerald-500">GFG Draw Studio</span>
+          <span className="hidden sm:inline font-medium text-[var(--ui-text-3)]">GFG Draw</span>
         </div>
       </div>
     </div>
   );
 };
-

@@ -16,6 +16,7 @@ import {
 } from '../engine/diagramCodeSync';
 import { CanvasNode, CanvasEdge } from '../types/canvas';
 import { YjsStore } from '../store/yjsStore';
+import { STUDIO_HEADER_H, STUDIO_FOOTER_H, STUDIO_RAIL_W } from '../ui/layout';
 
 interface CodeDrawerProps {
   isOpen: boolean;
@@ -97,8 +98,6 @@ export const CodeDrawer: React.FC<CodeDrawerProps> = ({
 
   if (!isOpen) return null;
 
-  const isLight = theme === 'light';
-
   const handleApplyToCanvas = () => {
     try {
       const parsed = parseMermaidFlowchart(code);
@@ -153,98 +152,77 @@ export const CodeDrawer: React.FC<CodeDrawerProps> = ({
 
   return (
     <div
-      className={`fixed top-12 bottom-0 left-0 z-30 w-96 flex flex-col border-r shadow-2xl transition-all duration-100 select-text ${
-        isLight
-          ? 'bg-white border-zinc-200 text-zinc-900'
-          : 'bg-[#12161F] border-[#1F2633] text-zinc-100'
-      }`}
+      style={{ top: STUDIO_HEADER_H, bottom: STUDIO_FOOTER_H, left: STUDIO_RAIL_W }}
+      className="ui-drawer ui-drawer-left fixed z-30 w-full sm:w-96 max-w-[calc(100vw-56px)] border-r select-text"
     >
       {/* Header */}
-      <div
-        className={`h-11 px-3 flex items-center justify-between border-b shrink-0 ${
-          isLight ? 'border-zinc-200 bg-zinc-50/70' : 'border-[#1F2633] bg-[#161B22]/70'
-        }`}
-      >
-        <div className="flex items-center gap-2">
-          <Code className="w-4 h-4 text-emerald-500" />
-          <span className="text-xs font-semibold uppercase tracking-wider font-mono">
-            Diagram-as-Code
-          </span>
+      <div className="ui-drawer-header">
+        <div className="ui-drawer-title">
+          <Code className="w-4 h-4 text-[var(--ui-accent-text)]" />
+          <span>Diagram as code</span>
+          <span className="ui-badge">Mermaid</span>
         </div>
-        <button
-          onClick={onClose}
-          className="p-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors"
-        >
-          <X className="w-4 h-4" />
+        <button onClick={onClose} className="ui-icon-btn" title="Close" aria-label="Close">
+          <X />
         </button>
       </div>
 
       {/* Templates Bar */}
-      <div
-        className={`px-3 py-2 flex items-center gap-1.5 border-b overflow-x-auto text-xs shrink-0 ${
-          isLight ? 'border-zinc-200 bg-zinc-50/50' : 'border-[#1F2633] bg-[#161B22]/40'
-        }`}
-      >
-        <span className="text-[10px] uppercase font-mono text-zinc-400 shrink-0">
-          Preset:
-        </span>
-        {TEMPLATES.map((tmpl) => (
-          <button
-            key={tmpl.label}
-            onClick={() => setCode(tmpl.code)}
-            className="px-2 py-0.5 rounded text-[11px] whitespace-nowrap bg-zinc-200/60 dark:bg-zinc-800 hover:bg-emerald-500/10 hover:text-emerald-500 transition-colors"
-          >
-            {tmpl.label}
-          </button>
-        ))}
+      <div className="px-4 pt-3 pb-3 flex flex-col gap-2 border-b border-[var(--ui-border-subtle)] shrink-0">
+        <span className="ui-section-label">Presets</span>
+        <div className="flex items-center gap-1.5 overflow-x-auto -mx-1 px-1 pb-0.5">
+          {TEMPLATES.map((tmpl) => (
+            <button
+              key={tmpl.label}
+              onClick={() => setCode(tmpl.code)}
+              className="ui-btn ui-btn-secondary ui-btn-sm shrink-0"
+            >
+              {tmpl.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Editor */}
-      <div className="flex-1 flex flex-col min-h-0 relative">
+      <div className="flex-1 flex flex-col min-h-0 relative p-4">
         <textarea
           value={code}
           onChange={(e) => setCode(e.target.value)}
           placeholder="flowchart TD&#10;    A --> B"
           spellCheck={false}
-          className="flex-1 p-3 text-xs font-mono resize-none focus:outline-hidden bg-transparent overflow-y-auto leading-relaxed border-none"
+          className="ui-code flex-1 w-full p-3 resize-none outline-none overflow-y-auto transition-[border-color,box-shadow] focus:border-[var(--ui-accent)] focus:shadow-[0_0_0_3px_var(--ui-ring)]"
         />
         {statusMsg && (
-          <div className="absolute bottom-2 left-2 right-2 px-2.5 py-1.5 text-xs font-mono rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 shadow-md backdrop-blur-xs flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+          <div className="ui-floating absolute bottom-6 left-6 right-6 px-3 py-2 text-[12px] flex items-center gap-2 !rounded-[10px]">
+            <Sparkles className="w-3.5 h-3.5 shrink-0 text-[var(--ui-accent-text)]" />
             <span className="truncate">{statusMsg}</span>
           </div>
         )}
       </div>
 
       {/* Action Footer */}
-      <div
-        className={`p-3 flex flex-col gap-2 border-t shrink-0 ${
-          isLight ? 'border-zinc-200 bg-zinc-50' : 'border-[#1F2633] bg-[#161B22]'
-        }`}
-      >
-        <button
-          onClick={handleApplyToCanvas}
-          className="w-full flex items-center justify-center gap-2 py-2 px-3 text-xs font-medium rounded bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition-colors"
-        >
-          <Play className="w-3.5 h-3.5 fill-current" />
-          <span>Apply to Canvas (Auto-Layout DAG)</span>
+      <div className="p-4 flex flex-col gap-2 border-t border-[var(--ui-border)] bg-[var(--ui-surface-2)] shrink-0">
+        <button onClick={handleApplyToCanvas} className="ui-btn ui-btn-primary w-full">
+          <Play className="fill-current" />
+          <span>Apply to canvas</span>
+          <span className="opacity-70 font-normal">· auto-layout</span>
         </button>
 
         <div className="flex items-center gap-2">
           <button
             onClick={handleSyncFromCanvas}
-            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 text-xs font-medium rounded border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 transition-colors"
+            className="ui-btn ui-btn-secondary ui-btn-sm flex-1"
             title="Generate Mermaid code from current board nodes and edges"
           >
-            <RefreshCw className="w-3 h-3" />
-            <span>Sync from Canvas</span>
+            <RefreshCw />
+            <span>Sync from canvas</span>
           </button>
           <button
             onClick={handleCopy}
-            className="flex items-center justify-center gap-1.5 py-1.5 px-3 text-xs font-medium rounded border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 transition-colors"
+            className="ui-btn ui-btn-secondary ui-btn-sm"
             title="Copy Mermaid code"
           >
-            {copied ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+            {copied ? <Check className="text-[var(--ui-accent-text)]" /> : <Copy />}
             <span>{copied ? 'Copied' : 'Copy'}</span>
           </button>
         </div>

@@ -62,8 +62,6 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
 
   if (!isOpen) return null;
 
-  const isLight = theme === 'light';
-
   // Extract unique folders and tags
   const folders = Array.from(new Set(boards.map((b) => b.folder || 'General')));
   const allTags = Array.from(new Set(boards.flatMap((b) => b.tags || [])));
@@ -145,129 +143,100 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
     }
   };
 
+  const navItemClass = (active: boolean) =>
+    `ui-menu-item justify-between h-8 ${
+      active ? 'is-active !bg-[var(--ui-accent-soft)] !text-[var(--ui-accent-text)] font-medium' : 'text-[var(--ui-text-2)]'
+    }`;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-text">
-      <div
-        className={`w-full max-w-4xl h-[620px] rounded-xl border shadow-2xl overflow-hidden flex flex-col transition-all ${
-          isLight
-            ? 'bg-white border-zinc-200 text-zinc-900'
-            : 'bg-[#12161F] border-[#1F2633] text-zinc-100'
-        }`}
-      >
+    <div className="ui-modal-backdrop select-text">
+      <div className="ui-modal max-w-5xl h-[min(680px,calc(100vh-32px))]">
         {/* Top Header */}
-        <div
-          className={`h-12 px-4 flex items-center justify-between border-b shrink-0 ${
-            isLight ? 'border-zinc-200 bg-zinc-50' : 'border-[#1F2633] bg-[#161B22]'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <Layers className="w-4 h-4 text-emerald-500" />
-            <h2 className="text-xs font-bold uppercase tracking-wider font-mono">
-              Workspace & Multi-Board Studio
-            </h2>
-            <span
-              className={`text-[9px] font-mono px-2 py-0.5 rounded-full border flex items-center gap-1 ${
-                isServerMode
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
-                  : 'bg-zinc-200/50 dark:bg-zinc-800 text-zinc-500 border-zinc-300 dark:border-zinc-700'
-              }`}
-            >
-              {isServerMode ? <Server className="w-2.5 h-2.5" /> : <HardDrive className="w-2.5 h-2.5" />}
-              <span>{isServerMode ? 'Self-Hosted Server' : 'Local Storage Mode'}</span>
-            </span>
+        <div className="ui-modal-header items-center">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="ui-icon-tile">
+              <Layers />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="ui-modal-title">Workspace</h2>
+                <span className={`ui-badge ${isServerMode ? 'ui-badge-accent' : ''}`}>
+                  {isServerMode ? <Server className="w-3 h-3" /> : <HardDrive className="w-3 h-3" />}
+                  <span>{isServerMode ? 'Self-hosted server' : 'Local storage'}</span>
+                </span>
+              </div>
+              <p className="ui-modal-subtitle">Browse, organize and create boards</p>
+            </div>
           </div>
 
-          <button
-            onClick={onClose}
-            className="p-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
-          >
-            <X className="w-4 h-4" />
+          <button onClick={onClose} className="ui-icon-btn -mr-1.5" aria-label="Close">
+            <X />
           </button>
         </div>
 
         {/* Workspace Body: Split Left Nav & Right Boards Grid */}
-        <div className="flex-1 flex min-h-0 divide-x divide-zinc-200 dark:divide-zinc-800">
+        <div className="flex-1 flex flex-col md:flex-row min-h-0">
           {/* Left Navigation Rail */}
-          <div
-            className={`w-56 p-3 flex flex-col justify-between shrink-0 ${
-              isLight ? 'bg-zinc-50/70' : 'bg-[#141822]/70'
-            }`}
-          >
-            <div className="space-y-4 overflow-y-auto">
+          <div className="md:w-60 shrink-0 flex flex-col justify-between border-b md:border-b-0 md:border-r border-[var(--ui-border-subtle)] bg-[var(--ui-surface-2)] max-h-56 md:max-h-none">
+            <div className="p-3 space-y-5 overflow-y-auto">
               {/* Filter Tabs */}
-              <div className="space-y-1 text-xs font-medium">
+              <div className="space-y-0.5">
                 <button
                   onClick={() => {
                     setSelectedFolder('all');
                     setOnlyStarred(false);
                     setSelectedTag(null);
                   }}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded transition-colors ${
-                    selectedFolder === 'all' && !onlyStarred
-                      ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 font-semibold'
-                      : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800'
-                  }`}
+                  className={navItemClass(selectedFolder === 'all' && !onlyStarred)}
                 >
-                  <div className="flex items-center gap-2">
-                    <Layers className="w-3.5 h-3.5" />
-                    <span>All Blueprints</span>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Layers />
+                    <span>All boards</span>
                   </div>
-                  <span className="text-[10px] font-mono text-zinc-400">
-                    {boards.length}
-                  </span>
+                  <span className="text-[11px] tabular-nums text-[var(--ui-text-3)]">{boards.length}</span>
                 </button>
 
-                <button
-                  onClick={() => setOnlyStarred(true)}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded transition-colors ${
-                    onlyStarred
-                      ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 font-semibold'
-                      : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                <button onClick={() => setOnlyStarred(true)} className={navItemClass(onlyStarred)}>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Star className="!text-amber-500 fill-amber-500" />
                     <span>Starred</span>
                   </div>
-                  <span className="text-[10px] font-mono text-zinc-400">
+                  <span className="text-[11px] tabular-nums text-[var(--ui-text-3)]">
                     {boards.filter((b) => b.isStarred).length}
                   </span>
                 </button>
               </div>
 
               {/* Folders Section */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400 uppercase tracking-wider px-1">
-                  <span>Folders</span>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between px-2">
+                  <span className="ui-section-label">Folders</span>
                   <button
                     onClick={() => setShowAddFolder(!showAddFolder)}
-                    className="p-0.5 hover:text-emerald-500"
+                    className={`ui-icon-btn ui-icon-btn-sm -mr-1.5 ${showAddFolder ? 'is-active' : ''}`}
                     title="Add Folder"
                   >
-                    <FolderPlus className="w-3 h-3" />
+                    <FolderPlus />
                   </button>
                 </div>
 
                 {showAddFolder && (
-                  <div className="flex gap-1 pt-1 pb-1 px-1">
+                  <div className="flex gap-1.5 px-1 py-1">
                     <input
                       type="text"
                       value={newFolderName}
                       onChange={(e) => setNewFolderName(e.target.value)}
                       placeholder="Folder name..."
-                      className="w-full px-2 py-1 text-xs rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900"
+                      className="ui-input h-7 text-[12px] px-2"
                       onKeyDown={(e) => e.key === 'Enter' && handleAddFolder()}
                     />
-                    <button
-                      onClick={handleAddFolder}
-                      className="px-2 py-1 text-xs bg-emerald-600 text-white rounded"
-                    >
+                    <button onClick={handleAddFolder} className="ui-btn ui-btn-primary ui-btn-sm">
                       Add
                     </button>
                   </div>
                 )}
 
-                <div className="space-y-0.5 text-xs">
+                <div className="space-y-0.5">
                   {folders.map((folder) => (
                     <button
                       key={folder}
@@ -275,17 +244,13 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
                         setSelectedFolder(folder);
                         setOnlyStarred(false);
                       }}
-                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded transition-colors ${
-                        selectedFolder === folder && !onlyStarred
-                          ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 font-semibold'
-                          : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800'
-                      }`}
+                      className={navItemClass(selectedFolder === folder && !onlyStarred)}
                     >
-                      <div className="flex items-center gap-2 truncate">
-                        <Folder className="w-3.5 h-3.5 text-zinc-400" />
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Folder />
                         <span className="truncate">{folder}</span>
                       </div>
-                      <span className="text-[10px] font-mono text-zinc-400">
+                      <span className="text-[11px] tabular-nums text-[var(--ui-text-3)]">
                         {boards.filter((b) => (b.folder || 'General') === folder).length}
                       </span>
                     </button>
@@ -295,21 +260,22 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
 
               {/* Tags Section */}
               {allTags.length > 0 && (
-                <div className="space-y-1.5">
-                  <span className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider px-1 block">
+                <div className="space-y-2">
+                  <span className="ui-section-label px-2 flex items-center gap-1.5">
+                    <Tag className="w-3 h-3" />
                     Tags
                   </span>
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-1 px-1">
                     {allTags.map((tag) => (
                       <button
                         key={tag}
                         onClick={() =>
                           setSelectedTag(selectedTag === tag ? null : tag)
                         }
-                        className={`text-[10px] font-mono px-2 py-0.5 rounded border transition-colors ${
+                        className={`inline-flex items-center h-6 px-2 rounded-full border text-[11.5px] transition-colors ${
                           selectedTag === tag
-                            ? 'bg-emerald-500 text-white border-emerald-600'
-                            : 'bg-zinc-200/50 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-300 dark:border-zinc-700'
+                            ? 'border-[var(--ui-accent-border)] bg-[var(--ui-accent-soft-strong)] text-[var(--ui-accent-text)] font-medium'
+                            : 'border-[var(--ui-border)] bg-[var(--ui-surface)] text-[var(--ui-text-2)] hover:border-[var(--ui-border-strong)]'
                         }`}
                       >
                         #{tag}
@@ -321,45 +287,38 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
             </div>
 
             {/* Bottom info */}
-            <div className="text-[10px] font-mono text-zinc-400 pt-3 border-t border-zinc-200 dark:border-zinc-800">
+            <div className="hidden md:block px-5 py-3 text-[11px] text-[var(--ui-text-3)] border-t border-[var(--ui-border-subtle)]">
               GFG Draw v4.0 Precision Studio
             </div>
           </div>
 
           {/* Right Main Grid */}
-          <div className="flex-1 flex flex-col min-h-0 bg-transparent">
+          <div className="flex-1 flex flex-col min-h-0 min-w-0">
             {/* Top Bar inside Grid */}
-            <div
-              className={`p-3 flex items-center justify-between border-b shrink-0 gap-3 ${
-                isLight ? 'bg-white' : 'bg-[#12161F]'
-              }`}
-            >
-              <div className="relative flex-1 max-w-sm">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400" />
+            <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 border-b border-[var(--ui-border-subtle)]">
+              <div className="relative flex-1 sm:max-w-xs">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--ui-text-3)] pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search blueprints, folders, tags..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs font-mono rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/60 focus:outline-hidden focus:border-emerald-500"
+                  placeholder="Search boards, folders, tags..."
+                  className="ui-input pl-8"
                 />
               </div>
 
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setIsTemplatePickerOpen(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 transition-colors shadow-2xs"
+                  className="ui-btn ui-btn-secondary flex-1 sm:flex-none"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>New from Blueprint</span>
+                  <Sparkles className="text-[var(--ui-accent-text)]" />
+                  <span>From template</span>
                 </button>
 
-                <button
-                  onClick={handleCreateNewBlank}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white transition-colors shadow-2xs"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Blank Board</span>
+                <button onClick={handleCreateNewBlank} className="ui-btn ui-btn-primary flex-1 sm:flex-none">
+                  <Plus />
+                  <span>Blank board</span>
                 </button>
               </div>
             </div>
@@ -367,12 +326,15 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
             {/* Boards Grid Cards */}
             <div className="flex-1 p-4 overflow-y-auto">
               {filteredBoards.length === 0 ? (
-                <div className="text-center py-16 space-y-2">
-                  <FileText className="w-8 h-8 text-zinc-400 mx-auto opacity-40" />
-                  <p className="text-xs text-zinc-500">No blueprints match your filter.</p>
+                <div className="ui-empty py-16">
+                  <div className="ui-empty-icon">
+                    <FileText className="w-5 h-5" />
+                  </div>
+                  <div className="ui-empty-title">No boards found</div>
+                  <p>No blueprints match your filter.</p>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {filteredBoards.map((b) => {
                     const isActive = b.id === activeRoomId;
                     return (
@@ -382,62 +344,58 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
                           onSelectBoard(b.id);
                           onClose();
                         }}
-                        className={`p-3.5 rounded-lg border cursor-pointer transition-all hover:scale-[1.01] flex flex-col justify-between group ${
-                          isActive
-                            ? 'border-emerald-500 ring-1 ring-emerald-500/30 bg-emerald-500/5'
-                            : isLight
-                            ? 'bg-zinc-50/70 border-zinc-200 hover:border-zinc-300 hover:bg-zinc-100/60'
-                            : 'bg-[#161B22]/60 border-[#21262D] hover:border-zinc-700 hover:bg-[#1A222D]'
+                        className={`ui-card ui-card-interactive group flex flex-col justify-between p-3.5 ${
+                          isActive ? 'is-active' : ''
                         }`}
                       >
                         <div>
-                          <div className="flex items-start justify-between gap-1">
-                            <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="flex-1 truncate text-[13px] font-semibold text-[var(--ui-text)]">
                               {b.title}
                             </h3>
                             <button
                               onClick={(e) => handleToggleStar(b, e)}
-                              className="text-zinc-400 hover:text-amber-500 p-0.5"
+                              className="ui-icon-btn ui-icon-btn-sm -mr-1 -mt-1"
                               title={b.isStarred ? 'Unstar' : 'Star'}
                             >
                               <Star
-                                className={`w-3.5 h-3.5 ${
-                                  b.isStarred
-                                    ? 'text-amber-500 fill-amber-500'
-                                    : 'text-zinc-400'
-                                }`}
+                                className={
+                                  b.isStarred ? 'text-amber-500 fill-amber-500' : ''
+                                }
                               />
                             </button>
                           </div>
 
-                          <div className="flex items-center gap-2 mt-2 text-[10px] font-mono text-zinc-500">
-                            <span className="px-1.5 py-0.5 rounded bg-zinc-200/50 dark:bg-zinc-800">
+                          <div className="mt-2 flex items-center gap-2 text-[12px] text-[var(--ui-text-3)]">
+                            <span className="inline-flex items-center gap-1 h-5 px-1.5 rounded-md bg-[var(--ui-surface-3)] text-[11.5px] text-[var(--ui-text-2)]">
+                              <Folder className="w-3 h-3" />
                               {b.folder || 'General'}
                             </span>
-                            <span>{b.nodeCount || 0} nodes</span>
+                            <span className="tabular-nums">{b.nodeCount || 0} nodes</span>
                           </div>
                         </div>
 
                         {/* Card Footer Actions */}
-                        <div className="flex items-center justify-between mt-4 pt-2 border-t border-zinc-200/60 dark:border-zinc-800/80">
-                          <span className="text-[10px] font-mono text-zinc-400">
+                        <div className="mt-4 pt-2.5 flex items-center justify-between border-t border-[var(--ui-border-subtle)]">
+                          <span className="flex items-center gap-1.5 text-[11.5px] text-[var(--ui-text-3)]">
+                            <Clock className="w-3 h-3" />
                             {new Date(b.updatedAt).toLocaleDateString()}
                           </span>
 
-                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="flex items-center gap-0.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                             <button
                               onClick={(e) => handleDuplicate(b.id, e)}
-                              className="p-1 rounded text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+                              className="ui-icon-btn ui-icon-btn-sm"
                               title="Duplicate Board"
                             >
-                              <Copy className="w-3 h-3" />
+                              <Copy />
                             </button>
                             <button
                               onClick={(e) => handleDelete(b, e)}
-                              className="p-1 rounded text-zinc-400 hover:text-red-500"
+                              className="ui-icon-btn ui-icon-btn-sm hover:!text-[var(--ui-danger)] hover:!bg-[var(--ui-danger-soft)]"
                               title="Delete Board"
                             >
-                              <Trash2 className="w-3 h-3" />
+                              <Trash2 />
                             </button>
                           </div>
                         </div>
@@ -450,62 +408,61 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
           </div>
         </div>
 
+      </div>
+
         {/* Blueprint Template Picker Dialog */}
         {isTemplatePickerOpen && (
-          <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-text">
-            <div
-              className={`w-full max-w-2xl rounded-xl border shadow-2xl p-4 flex flex-col gap-3 ${
-                isLight ? 'bg-white border-zinc-200' : 'bg-[#141822] border-[#1F2633]'
-              }`}
-            >
-              <div className="flex items-center justify-between border-b pb-2">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-emerald-500" />
-                  <span className="text-xs font-bold uppercase font-mono">
-                    Select Starter Blueprint Template
-                  </span>
+          <div className="ui-modal-backdrop z-60 select-text">
+            <div className="ui-modal max-w-2xl">
+              <div className="ui-modal-header">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="ui-icon-tile">
+                    <Sparkles />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="ui-modal-title">Start from a template</h2>
+                    <p className="ui-modal-subtitle">Pick a starter blueprint for your new board</p>
+                  </div>
                 </div>
                 <button
                   onClick={() => setIsTemplatePickerOpen(false)}
-                  className="p-1 text-zinc-400 hover:text-zinc-600"
+                  className="ui-icon-btn -mr-1.5 -mt-1"
+                  aria-label="Close"
                 >
-                  <X className="w-4 h-4" />
+                  <X />
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 max-h-96 overflow-y-auto p-1">
-                {STARTER_TEMPLATES.map((tmpl) => (
-                  <div
-                    key={tmpl.id}
-                    onClick={() => handleCreateFromTemplate(tmpl)}
-                    className={`p-3 rounded-lg border cursor-pointer transition-all hover:scale-[1.01] hover:border-emerald-500 ${
-                      isLight
-                        ? 'bg-zinc-50 border-zinc-200 hover:bg-emerald-50/20'
-                        : 'bg-[#161B26] border-[#21262D] hover:bg-[#1A2230]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
-                        {tmpl.name}
-                      </span>
-                      <span className="text-[10px] font-mono uppercase text-emerald-500 font-semibold">
-                        {tmpl.category}
-                      </span>
+              <div className="ui-modal-body">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {STARTER_TEMPLATES.map((tmpl) => (
+                    <div
+                      key={tmpl.id}
+                      onClick={() => handleCreateFromTemplate(tmpl)}
+                      className="ui-card ui-card-interactive group p-3.5 hover:!border-[var(--ui-accent-border)]"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-[13px] font-semibold text-[var(--ui-text)]">
+                          {tmpl.name}
+                        </span>
+                        <span className="ui-badge ui-badge-accent shrink-0">{tmpl.category}</span>
+                      </div>
+                      <p className="mt-1.5 text-[12px] leading-snug text-[var(--ui-text-2)]">
+                        {tmpl.description}
+                      </p>
+                      <div className="mt-3 flex items-center justify-between text-[11.5px] text-[var(--ui-text-3)]">
+                        <span className="tabular-nums">
+                          {tmpl.doc.nodes.length} nodes, {tmpl.doc.edges.length} connectors
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-[var(--ui-accent-text)]" />
+                      </div>
                     </div>
-                    <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400 leading-snug">
-                      {tmpl.description}
-                    </p>
-                    <div className="mt-2 text-[10px] font-mono text-zinc-400">
-                      {tmpl.doc.nodes.length} nodes, {tmpl.doc.edges.length} connectors
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
           </div>
         )}
-      </div>
     </div>
   );
 };
-

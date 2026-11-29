@@ -28,8 +28,6 @@ export const McpModal: React.FC<McpModalProps> = ({
 
   if (!isOpen) return null;
 
-  const isLight = theme === 'light';
-
   const claudeConfig = JSON.stringify(
     {
       mcpServers: {
@@ -67,166 +65,143 @@ export const McpModal: React.FC<McpModalProps> = ({
     setTimeout(() => setCopiedTab(null), 2000);
   };
 
+  const tabs: { id: 'claude' | 'cursor' | 'cli'; label: string; hint: string; icon: React.ReactNode }[] = [
+    { id: 'claude', label: 'Claude Desktop', hint: 'claude_desktop_config.json', icon: <Bot /> },
+    { id: 'cursor', label: 'Cursor', hint: '.cursor/mcp.json', icon: <Layers /> },
+    { id: 'cli', label: 'CLI (stdio)', hint: 'Terminal command', icon: <Terminal /> },
+  ];
+
+  const exposedTools = [
+    { name: 'get_board_summary', desc: 'Read nodes, connectors & frames' },
+    { name: 'upsert_nodes_and_edges', desc: 'Create & update canvas elements' },
+    { name: 'auto_layout_page', desc: 'DAG rank & coordinate leveling' },
+    { name: 'clear_or_delete_elements', desc: 'Selective or total page wiping' },
+  ];
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-text">
-      <div
-        className={`w-full max-w-xl rounded-xl border shadow-2xl overflow-hidden flex flex-col transition-all ${
-          isLight
-            ? 'bg-white border-zinc-200 text-zinc-900'
-            : 'bg-[#12161F] border-[#1F2633] text-zinc-100'
-        }`}
-      >
+    <div className="ui-modal-backdrop select-text">
+      <div className="ui-modal max-w-xl">
         {/* Header */}
-        <div
-          className={`h-12 px-4 flex items-center justify-between border-b shrink-0 ${
-            isLight ? 'border-zinc-200 bg-zinc-50' : 'border-[#1F2633] bg-[#161B22]'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <Bot className="w-4 h-4 text-emerald-500" />
-            <h2 className="text-xs font-bold uppercase tracking-wider font-mono">
-              Connect AI Agent via Model Context Protocol (MCP)
-            </h2>
+        <div className="ui-modal-header">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="ui-icon-tile">
+              <Bot />
+            </div>
+            <div className="min-w-0">
+              <h2 className="ui-modal-title">Connect an AI agent</h2>
+              <p className="ui-modal-subtitle">Via the Model Context Protocol (MCP)</p>
+            </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
-          >
-            <X className="w-4 h-4" />
+          <button type="button" onClick={onClose} className="ui-icon-btn -mr-1.5 -mt-1" aria-label="Close">
+            <X />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-4 space-y-4">
-          <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-            Connect autonomous coding agents (Claude Desktop, Cursor, Antigravity) directly to your live whiteboard. Agents can inspect the canvas, layout diagrams, and synthesize code architectures live.
+        <div className="ui-modal-body space-y-5">
+          <p className="text-[13px] leading-relaxed text-[var(--ui-text-2)]">
+            Connect autonomous coding agents (Claude Desktop, Cursor, Antigravity) directly to your live whiteboard. Agents can inspect the canvas, lay out diagrams, and synthesize code architectures live.
           </p>
 
-          {/* Room info pill */}
-          <div className="flex items-center justify-between p-2.5 rounded border border-emerald-500/30 bg-emerald-500/10 text-xs font-mono">
-            <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-              Target Live Room: <strong className="underline">{roomId}</strong>
+          {/* Room info */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-[var(--ui-accent-border)] bg-[var(--ui-accent-soft)] px-3 py-2.5">
+            <div className="flex items-center gap-2 min-w-0 text-[12px]">
+              <span className="ui-live-dot" />
+              <span className="text-[var(--ui-text-2)]">Target room</span>
+              <span className="font-mono font-medium text-[var(--ui-accent-text)] truncate">{roomId}</span>
+            </div>
+            <span className="text-[11px] text-[var(--ui-text-3)]">
+              WebSocket: <span className="font-mono">demos.yjs.dev</span>
             </span>
-            <span className="text-[10px] text-zinc-500">WebSocket: demos.yjs.dev</span>
           </div>
 
           {/* Config Tabs */}
-          <div>
-            <div className="flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-2">
-              <button
-                onClick={() => setActiveTab('claude')}
-                className={`px-3 py-1 text-xs font-mono rounded transition-colors ${
-                  activeTab === 'claude'
-                    ? 'bg-emerald-600 text-white font-semibold'
-                    : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
-                }`}
-              >
-                Claude Desktop
-              </button>
-              <button
-                onClick={() => setActiveTab('cursor')}
-                className={`px-3 py-1 text-xs font-mono rounded transition-colors ${
-                  activeTab === 'cursor'
-                    ? 'bg-emerald-600 text-white font-semibold'
-                    : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
-                }`}
-              >
-                Cursor (.cursor/mcp.json)
-              </button>
-              <button
-                onClick={() => setActiveTab('cli')}
-                className={`px-3 py-1 text-xs font-mono rounded transition-colors ${
-                  activeTab === 'cli'
-                    ? 'bg-emerald-600 text-white font-semibold'
-                    : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
-                }`}
-              >
-                CLI Stdio
-              </button>
+          <div className="space-y-2.5">
+            <div className="ui-segmented w-full sm:w-auto overflow-x-auto">
+              {tabs.map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => setActiveTab(t.id)}
+                  className={`ui-segment flex-1 sm:flex-none ${activeTab === t.id ? 'is-active is-accent' : ''}`}
+                >
+                  {t.icon}
+                  <span>{t.label}</span>
+                </button>
+              ))}
             </div>
 
             {/* Code Box */}
-            <div className="relative mt-2">
-              <pre
-                className={`p-3 text-xs font-mono rounded-lg overflow-x-auto leading-relaxed border ${
-                  isLight
-                    ? 'bg-zinc-50 border-zinc-200 text-zinc-800'
-                    : 'bg-zinc-950/80 border-[#1F2633] text-zinc-200'
-                }`}
-              >
+            <div className="ui-code overflow-hidden">
+              <div className="flex items-center justify-between gap-2 px-3 h-9 border-b border-[var(--ui-border)]">
+                <span className="font-mono text-[11px] text-[var(--ui-text-3)] truncate">
+                  {tabs.find((t) => t.id === activeTab)?.hint}
+                </span>
+                <button
+                  onClick={() =>
+                    copyToClipboard(
+                      activeTab === 'claude'
+                        ? claudeConfig
+                        : activeTab === 'cursor'
+                        ? cursorConfig
+                        : cliCommand,
+                      activeTab
+                    )
+                  }
+                  className="ui-btn ui-btn-ghost ui-btn-sm -mr-1.5"
+                >
+                  {copiedTab === activeTab ? (
+                    <>
+                      <Check className="text-[var(--ui-accent-text)]" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy />
+                      <span>Copy config</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <pre className="m-0 p-3 overflow-x-auto font-mono text-[12px] leading-relaxed text-[var(--ui-text)] max-h-64">
                 {activeTab === 'claude' && claudeConfig}
                 {activeTab === 'cursor' && cursorConfig}
                 {activeTab === 'cli' && cliCommand}
               </pre>
-
-              <button
-                onClick={() =>
-                  copyToClipboard(
-                    activeTab === 'claude'
-                      ? claudeConfig
-                      : activeTab === 'cursor'
-                      ? cursorConfig
-                      : cliCommand,
-                    activeTab
-                  )
-                }
-                className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2.5 py-1 text-xs font-mono rounded bg-zinc-200/80 dark:bg-zinc-800 hover:bg-emerald-500 hover:text-white transition-colors"
-              >
-                {copiedTab === activeTab ? (
-                  <>
-                    <Check className="w-3 h-3 text-emerald-400" />
-                    <span>Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3 h-3" />
-                    <span>Copy Config</span>
-                  </>
-                )}
-              </button>
             </div>
           </div>
 
           {/* Exposed MCP Tools List */}
-          <div className="space-y-1.5 pt-1">
-            <span className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider flex items-center gap-1">
-              <Wrench className="w-3 h-3 text-emerald-500" />
-              <span>Exposed Agent Tools (JSON-RPC)</span>
-            </span>
-            <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-              <div className="p-2 rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/40">
-                <span className="text-emerald-500 font-semibold block">get_board_summary</span>
-                <span className="text-[10px] text-zinc-500">Read nodes, connectors & frames</span>
-              </div>
-              <div className="p-2 rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/40">
-                <span className="text-emerald-500 font-semibold block">upsert_nodes_and_edges</span>
-                <span className="text-[10px] text-zinc-500">Create & update canvas elements</span>
-              </div>
-              <div className="p-2 rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/40">
-                <span className="text-emerald-500 font-semibold block">auto_layout_page</span>
-                <span className="text-[10px] text-zinc-500">DAG rank & coordinate leveling</span>
-              </div>
-              <div className="p-2 rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/40">
-                <span className="text-emerald-500 font-semibold block">clear_or_delete_elements</span>
-                <span className="text-[10px] text-zinc-500">Selective or total page wiping</span>
-              </div>
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-1.5">
+              <Wrench className="w-3.5 h-3.5 text-[var(--ui-text-3)]" />
+              <span className="ui-section-label">Exposed agent tools</span>
+              <span className="text-[11px] text-[var(--ui-text-3)]">· JSON-RPC</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {exposedTools.map((tool) => (
+                <div
+                  key={tool.name}
+                  className="flex items-start gap-2.5 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-2)] p-2.5"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[var(--ui-accent-text)]" />
+                  <div className="min-w-0">
+                    <div className="font-mono text-[12px] font-medium text-[var(--ui-text)] truncate">
+                      {tool.name}
+                    </div>
+                    <div className="text-[11.5px] text-[var(--ui-text-3)]">{tool.desc}</div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div
-          className={`h-11 px-4 flex items-center justify-between border-t shrink-0 ${
-            isLight ? 'border-zinc-200 bg-zinc-50' : 'border-[#1F2633] bg-[#161B22]'
-          }`}
-        >
-          <span className="text-[10px] font-mono text-zinc-400">
-            Protocol: 2024-11-05 (Model Context Protocol)
+        <div className="ui-modal-footer justify-between">
+          <span className="text-[12px] text-[var(--ui-text-3)]">
+            Protocol <span className="font-mono">2024-11-05</span>
           </span>
-          <button
-            onClick={onClose}
-            className="px-3 py-1.5 rounded text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
-          >
+          <button onClick={onClose} className="ui-btn ui-btn-primary">
             Done
           </button>
         </div>

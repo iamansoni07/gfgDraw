@@ -29,8 +29,10 @@ This file is the single reference for AI coding agents working in this repositor
 ```
 backend/
 ├── .env                      # PORT, MONGO_URI, AUTH_SECRET — never commit (.env.example lists keys)
-├── index.js                  # dotenv first; CORS (CORS_ORIGIN), express.json({ limit: JSON_LIMIT || '10mb' }), routes, JSON errors
-├── config/db.js
+├── app.js                    # the Express app: dotenv first; CORS (CORS_ORIGIN), express.json (JSON_LIMIT, 10 MB; 4 MB on Vercel), DB-connect middleware, routes, JSON errors
+├── index.js                  # long-running server entry (PORT, default 5050)
+├── api/index.js, vercel.json # Vercel serverless entry (exports app.js). Vercel caps request bodies at 4.5 MB
+├── config/db.js              # cached mongoose connection (serverless-friendly, bufferCommands off)
 ├── middleware/auth.js        # requireAuth / optionalAuth (Bearer token)
 ├── middleware/errors.js      # JSON 404 + error handler (413, bad JSON, validation)
 ├── middleware/rateLimit.js   # in-memory per-IP limit for login/register
@@ -58,7 +60,9 @@ frontend/src/
     └── StudioHeader.tsx …    # header for the local /canvas studio
 ```
 
-**API base URL:** `API_ORIGIN = VITE_API_URL || http://localhost:5050` in `api/client.ts`. Port 5000 is avoided because the macOS AirPlay Receiver holds it.
+**API base URL:** `API_BASE` in `frontend/src/config.js` (`VITE_API_URL`, default `http://localhost:5050`), used by `api/client.ts`.
+
+**Design system:** `--ui-*` tokens in `index.css`, primitives in `styles/ui.css` (`ui-btn`, `ui-menu`, `ui-input`, `ui-badge`, …), `ui/BrandMark.tsx`, `ui/Tooltip.tsx`, and chrome geometry in `ui/layout.ts` (52 px header, floating top-centre toolbar, 36 px footer). New UI should use these instead of hard-coded colours or offsets. Port 5000 is avoided because the macOS AirPlay Receiver holds it.
 
 **TypeScript:** `frontend/tsconfig.json` uses `baseUrl`, which TypeScript 7 rejects; `vite build` doesn't typecheck. ESLint only covers `.js/.jsx`.
 

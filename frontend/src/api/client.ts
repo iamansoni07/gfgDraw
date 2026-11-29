@@ -1,8 +1,9 @@
 import axios from 'axios';
+import { API_BASE } from '../config';
 
 export { describeError, statusOf } from './errors';
 
-export const API_ORIGIN = String(import.meta.env.VITE_API_URL || 'http://localhost:5050').replace(/\/+$/, '');
+export const API_ORIGIN = API_BASE;
 
 const TOKEN_KEY = 'gfg_auth_token';
 

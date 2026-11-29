@@ -26,23 +26,18 @@ interface TableToolbarProps {
 }
 
 export function TableToolbar({ theme, table, cell, left, top, onChange, onEditCell }: TableToolbarProps) {
-  const dark = theme === 'dark';
   const { rows, cols } = tableSize(table);
   const isArray = rows === 1;
   const current = table.highlights[`${cell.row}:${cell.col}`];
-  const btn = `px-1.5 py-1 rounded text-[11px] font-medium whitespace-nowrap ${
-    dark ? 'hover:bg-zinc-800 text-zinc-200' : 'hover:bg-zinc-100 text-zinc-700'
-  } disabled:opacity-30 disabled:pointer-events-none`;
-  const divider = <span className={`w-px h-5 ${dark ? 'bg-zinc-700' : 'bg-zinc-200'}`} />;
+  const btn = `px-1.5 py-1 rounded text-[11px] font-medium whitespace-nowrap hover:bg-[var(--ui-hover)] text-[var(--ui-text-2)] disabled:opacity-30 disabled:pointer-events-none`;
+  const divider = <span className={`w-px h-5 bg-[var(--ui-border)]`} />;
 
   return (
     <div
       role="toolbar"
       aria-label="Table"
       onPointerDown={(e) => e.stopPropagation()}
-      className={`fixed z-40 -translate-x-1/2 flex flex-col gap-1 px-2 py-1.5 rounded-lg border shadow-xl select-none ${
-        dark ? 'bg-[#11151D] border-[#1F2633]' : 'bg-white border-zinc-200'
-      }`}
+      className={`fixed z-40 -translate-x-1/2 flex flex-col gap-1 px-2 py-1.5 rounded-lg border shadow-xl select-none bg-[var(--ui-surface)] border-[var(--ui-border)]`}
       style={{ left, top }}
     >
       <div className="flex items-center gap-1">
@@ -59,7 +54,7 @@ export function TableToolbar({ theme, table, cell, left, top, onChange, onEditCe
             aria-pressed={current === color}
             onClick={() => onChange(setHighlight(table, cell.row, cell.col, current === color ? null : color))}
             className={`w-5 h-5 rounded-full border-2 ${current === color ? 'border-current' : 'border-transparent'}`}
-            style={{ backgroundColor: color, color: dark ? '#fff' : '#111' }}
+            style={{ backgroundColor: color, color: 'var(--ui-text)' }}
           />
         ))}
         {divider}
@@ -78,7 +73,7 @@ export function TableToolbar({ theme, table, cell, left, top, onChange, onEditCe
         {divider}
         <button
           type="button"
-          className={`${btn} ${table.showIndex ? 'text-emerald-500' : ''}`}
+          className={`${btn} ${table.showIndex ? 'text-[var(--ui-accent)]' : ''}`}
           aria-pressed={table.showIndex}
           onClick={() => onChange({ ...table, showIndex: !table.showIndex })}
           title="Show indices"
@@ -91,9 +86,7 @@ export function TableToolbar({ theme, table, cell, left, top, onChange, onEditCe
         {table.pointers.map((p) => (
           <span
             key={p.id}
-            className={`flex items-center gap-0.5 pl-1.5 pr-0.5 py-0.5 rounded-full border text-[11px] font-mono font-bold ${
-              dark ? 'border-zinc-700' : 'border-zinc-200'
-            }`}
+            className={`flex items-center gap-0.5 pl-1.5 pr-0.5 py-0.5 rounded-full border text-[11px] font-mono font-bold border-[var(--ui-border)]`}
           >
             <button
               type="button"

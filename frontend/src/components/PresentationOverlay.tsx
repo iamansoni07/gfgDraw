@@ -80,62 +80,47 @@ export const PresentationOverlay: React.FC<PresentationOverlayProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 pointer-events-none select-none flex flex-col justify-between">
-      {/* Top Header Tag: Slide Title & Exit button */}
-      <div className="flex items-center justify-between p-4 pointer-events-auto">
-        <div
-          className="flex items-center gap-2 px-3 py-1.5 rounded-md border shadow-lg backdrop-blur-md text-xs font-mono font-semibold"
-          style={{
-            backgroundColor: theme === 'dark' ? 'rgba(17, 21, 29, 0.9)' : 'rgba(255, 255, 255, 0.9)',
-            borderColor: theme === 'dark' ? '#1F2633' : '#E4E4E7',
-            color: theme === 'dark' ? '#F3F4F6' : '#111827',
-          }}
-        >
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-emerald-500 uppercase tracking-wider text-[10px]">Presenting</span>
-          <span className="text-zinc-400">|</span>
-          <span className="truncate max-w-[300px]">{slideTitle}</span>
+      {/* Top bar: slide title & exit button */}
+      <div className="flex items-start justify-between gap-3 p-4">
+        <div className="ui-floating pointer-events-auto flex items-center gap-2.5 h-9 pl-3 pr-3.5 min-w-0 !rounded-full text-[13px]">
+          <span className="ui-live-dot" />
+          <span className="text-[12px] font-medium text-[var(--ui-accent-text)] shrink-0">Presenting</span>
+          <span className="ui-divider-v !h-3.5" />
+          <span className="truncate max-w-[40vw] sm:max-w-[320px] font-medium text-[var(--ui-text)]">{slideTitle}</span>
         </div>
 
         <button
           type="button"
           onClick={onExit}
-          title="Exit Presentation Mode (Esc)"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border shadow-lg backdrop-blur-md text-xs font-mono font-medium text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors"
-          style={{
-            backgroundColor: theme === 'dark' ? 'rgba(17, 21, 29, 0.9)' : 'rgba(255, 255, 255, 0.9)',
-            borderColor: theme === 'dark' ? '#1F2633' : '#E4E4E7',
-          }}
+          title="Exit presentation (Esc)"
+          className="ui-floating pointer-events-auto flex items-center gap-2 h-9 pl-3 pr-2 !rounded-full text-[13px] font-medium text-[var(--ui-text-2)] hover:text-[var(--ui-text)] transition-colors shrink-0"
         >
-          <X className="w-3.5 h-3.5" />
-          <span>Exit (Esc)</span>
+          <X className="w-4 h-4" />
+          <span>Exit</span>
+          <span className="ui-kbd">Esc</span>
         </button>
       </div>
 
-      {/* Floating Bottom Presentation HUD */}
-      <div className="flex flex-col items-center pb-6 pointer-events-auto">
-        <div
-          className="flex items-center gap-3 p-1.5 px-3 rounded-lg border shadow-2xl backdrop-blur-md"
-          style={{
-            backgroundColor: theme === 'dark' ? 'rgba(17, 21, 29, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-            borderColor: theme === 'dark' ? '#1F2633' : '#E4E4E7',
-          }}
-        >
+      {/* Floating bottom presentation HUD */}
+      <div className="flex flex-col items-center pb-6 px-4">
+        <div className="ui-floating pointer-events-auto relative overflow-hidden flex items-center gap-1 p-1.5 !rounded-full">
           {/* Previous Slide */}
           <button
             type="button"
             onClick={onPrevSlide}
             disabled={activeSlideIndex <= 0}
-            title="Previous Frame (ArrowLeft)"
-            className="p-1.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-30 disabled:pointer-events-none text-zinc-600 dark:text-zinc-300 transition-colors"
+            title="Previous slide (Left arrow)"
+            aria-label="Previous slide"
+            className="ui-icon-btn !rounded-full"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft />
           </button>
 
-          {/* Slide Progress Badge */}
-          <div className="flex items-center gap-1.5 font-mono text-xs font-bold px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800/80 text-zinc-800 dark:text-zinc-200">
-            <span>{activeSlideIndex + 1}</span>
-            <span className="text-zinc-400 font-normal">/</span>
-            <span className="text-zinc-500">{totalSlides}</span>
+          {/* Slide Progress Counter */}
+          <div className="flex items-center gap-1 px-2 min-w-[56px] justify-center font-mono text-[12.5px] tabular-nums">
+            <span className="font-semibold text-[var(--ui-text)]">{activeSlideIndex + 1}</span>
+            <span className="text-[var(--ui-text-3)]">/</span>
+            <span className="text-[var(--ui-text-3)]">{totalSlides}</span>
           </div>
 
           {/* Next Slide */}
@@ -143,48 +128,46 @@ export const PresentationOverlay: React.FC<PresentationOverlayProps> = ({
             type="button"
             onClick={onNextSlide}
             disabled={activeSlideIndex >= totalSlides - 1}
-            title="Next Frame (ArrowRight / Space)"
-            className="p-1.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-30 disabled:pointer-events-none text-zinc-600 dark:text-zinc-300 transition-colors"
+            title="Next slide (Right arrow / Space)"
+            aria-label="Next slide"
+            className="ui-icon-btn !rounded-full"
           >
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight />
           </button>
 
-          <div className="h-4 w-[1px] bg-zinc-200 dark:bg-zinc-800" />
+          <span className="ui-divider-v mx-1 !h-4" />
 
           {/* Auto-play toggle */}
           <button
             type="button"
             onClick={() => setIsAutoPlaying(!isAutoPlaying)}
-            title={isAutoPlaying ? 'Pause Slideshow' : 'Auto-Advance Slides'}
-            className={`p-1.5 rounded transition-colors ${
-              isAutoPlaying
-                ? 'bg-emerald-500/15 text-emerald-500 font-bold'
-                : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800'
-            }`}
+            title={isAutoPlaying ? 'Pause slideshow' : 'Auto-advance slides'}
+            aria-label={isAutoPlaying ? 'Pause slideshow' : 'Auto-advance slides'}
+            className={`ui-icon-btn !rounded-full${isAutoPlaying ? ' is-active' : ''}`}
           >
-            {isAutoPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            {isAutoPlaying ? <Pause /> : <Play />}
           </button>
 
           {/* Fullscreen Toggle */}
           <button
             type="button"
             onClick={toggleFullscreen}
-            title="Toggle Fullscreen (F)"
-            className="p-1.5 rounded text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            title="Toggle fullscreen (F)"
+            aria-label="Toggle fullscreen"
+            className="ui-icon-btn !rounded-full"
           >
-            {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5" />}
+            {isFullscreen ? <Minimize /> : <Maximize />}
           </button>
-        </div>
 
-        {/* Thin bottom progress hairline */}
-        <div className="w-64 h-1 bg-zinc-200 dark:bg-zinc-800 rounded-full mt-2 overflow-hidden">
-          <div
-            className="h-full bg-emerald-500 transition-all duration-300 ease-out"
-            style={{ width: `${progressPercent}%` }}
-          />
+          {/* Progress hairline */}
+          <div className="absolute left-4 right-4 bottom-0 h-[2px] rounded-full bg-[var(--ui-border-subtle)] overflow-hidden">
+            <div
+              className="h-full bg-[var(--ui-accent)] transition-all duration-300 ease-out"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
         </div>
       </div>
     </div>
   );
 };
-

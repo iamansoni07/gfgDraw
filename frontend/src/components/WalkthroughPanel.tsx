@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowDown, ArrowUp, Camera, Eye, Play, RefreshCw, Trash2, Undo2, X } from 'lucide-react';
 import { MAX_WALKTHROUGH_STEPS, WalkthroughStep } from '../types/board';
+import { STUDIO_FOOTER_H, STUDIO_HEADER_H } from '../ui/layout';
 
 interface WalkthroughPanelProps {
   theme: 'light' | 'dark';
@@ -24,21 +25,21 @@ function formatBytes(bytes: number) {
 }
 
 export function WalkthroughPanel(props: WalkthroughPanelProps) {
-  const { theme, steps, previewIndex } = props;
-  const dark = theme === 'dark';
+  const { steps, previewIndex } = props;
   const full = steps.length >= MAX_WALKTHROUGH_STEPS;
-  const surface = dark ? 'bg-[#11151D] border-[#1F2633] text-zinc-200' : 'bg-white border-zinc-200 text-zinc-800';
-  const field = dark ? 'bg-zinc-900 border-zinc-700 text-zinc-100' : 'bg-zinc-50 border-zinc-200 text-zinc-900';
-  const icon = `p-1 rounded ${dark ? 'hover:bg-zinc-800' : 'hover:bg-zinc-100'} disabled:opacity-30 disabled:pointer-events-none`;
+  const surface = 'bg-[var(--ui-surface)] border-[var(--ui-border)] text-[var(--ui-text)]';
+  const field = 'bg-[var(--ui-surface-2)] border-[var(--ui-border)] text-[var(--ui-text)]';
+  const icon = `p-1 rounded hover:bg-[var(--ui-hover)] disabled:opacity-30 disabled:pointer-events-none`;
 
   return (
     <aside
       aria-label="Walkthrough steps"
-      className={`fixed right-0 top-[44px] bottom-[30px] w-[320px] z-40 border-l flex flex-col shadow-xl ${surface}`}
+      className={`fixed right-0 w-[320px] z-40 border-l flex flex-col shadow-xl ${surface}`}
+      style={{ top: STUDIO_HEADER_H, bottom: STUDIO_FOOTER_H }}
     >
-      <div className={`flex items-center justify-between px-3 h-10 border-b ${dark ? 'border-[#1F2633]' : 'border-zinc-200'}`}>
+      <div className={`flex items-center justify-between px-3 h-10 border-b border-[var(--ui-border)]`}>
         {/* Inline colour: index.css styles h2 outside Tailwind's layers, so it beats utility classes. */}
-        <h2 className="text-sm font-semibold" style={{ color: dark ? '#F3F4F6' : '#111827' }}>
+        <h2 className="text-sm font-semibold" style={{ color: 'var(--ui-text)' }}>
           Walkthrough
         </h2>
         <button type="button" onClick={props.onClose} className={icon} aria-label="Close walkthrough panel">
@@ -51,7 +52,7 @@ export function WalkthroughPanel(props: WalkthroughPanelProps) {
           type="button"
           onClick={props.onCapture}
           disabled={full}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold disabled:opacity-40"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded bg-[var(--ui-accent)] hover:bg-[var(--ui-accent-hover)] text-white text-xs font-semibold disabled:opacity-40"
         >
           <Camera className="w-4 h-4" /> Capture the board as step {steps.length + 1}
         </button>
@@ -71,11 +72,11 @@ export function WalkthroughPanel(props: WalkthroughPanelProps) {
             <li
               key={step.id}
               className={`rounded-lg border p-2 space-y-1.5 ${
-                isPreview ? 'border-emerald-500 ring-1 ring-emerald-500/40' : dark ? 'border-zinc-800' : 'border-zinc-200'
+                isPreview ? 'border-[var(--ui-accent)] ring-1 ring-[var(--ui-ring)]' : 'border-[var(--ui-border)]'
               }`}
             >
               <div className="flex items-center gap-1.5">
-                <span className="flex-shrink-0 w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold grid place-items-center">
+                <span className="flex-shrink-0 w-5 h-5 rounded-full bg-[var(--ui-accent)] text-white text-[10px] font-bold grid place-items-center">
                   {index + 1}
                 </span>
                 <input
@@ -122,13 +123,11 @@ export function WalkthroughPanel(props: WalkthroughPanelProps) {
       </ol>
 
       {steps.length > 0 && (
-        <div className={`p-3 border-t space-y-1.5 ${dark ? 'border-[#1F2633]' : 'border-zinc-200'}`}>
+        <div className={`p-3 border-t space-y-1.5 border-[var(--ui-border)]`}>
           <button
             type="button"
             onClick={props.onPlay}
-            className={`w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded border text-xs font-semibold ${
-              dark ? 'border-zinc-700 hover:bg-zinc-800' : 'border-zinc-300 hover:bg-zinc-50'
-            }`}
+            className={`w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded border text-xs font-semibold border-[var(--ui-border-strong)] hover:bg-[var(--ui-hover)]`}
           >
             <Play className="w-3.5 h-3.5" /> Play from step 1
           </button>

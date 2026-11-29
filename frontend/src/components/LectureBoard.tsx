@@ -5,7 +5,7 @@ import { setAssetUrlResolver } from '../engine/imageCache';
 import { convertExcalidrawElements, ExcalidrawElement } from '../engine/legacyExcalidraw';
 import { BoardContent } from '../types/board';
 import { LectureBinding, LectureIO, WhiteboardApp } from './WhiteboardApp';
-import { BrandMark } from './BrandMark';
+import { BrandMark } from '../ui/BrandMark';
 
 interface LectureBoardProps {
   theme: 'light' | 'dark';
@@ -114,7 +114,7 @@ export function LectureBoard({ theme, onToggleTheme, readOnly = false }: Lecture
 
   return (
     <div className="board-status-page">
-      <BrandMark size={40} theme={theme} />
+      <BrandMark size={40} />
       {state.status === 'loading' ? (
         <p role="status">Opening board…</p>
       ) : (

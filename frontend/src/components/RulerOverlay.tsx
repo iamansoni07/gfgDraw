@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import { Camera } from '../types/canvas';
 import { screenToWorld } from '../engine/camera';
+import { STUDIO_HEADER_H, STUDIO_RAIL_W, STUDIO_RULER, STUDIO_FOOTER_H } from '../ui/layout';
 
 interface RulerOverlayProps {
   camera: Camera;
@@ -40,11 +41,11 @@ export const RulerOverlay: React.FC<RulerOverlayProps> = ({
       leftCanvas.height = leftRect.height * dpr;
     }
 
-    const chromeBg = theme === 'dark' ? '#11151D' : '#FFFFFF';
-    const borderColor = theme === 'dark' ? '#1F2633' : '#E4E4E7';
-    const textColor = theme === 'dark' ? '#6B7280' : '#9CA3AF';
-    const tickColor = theme === 'dark' ? '#374151' : '#D1D5DB';
-    const emerald = theme === 'dark' ? '#10B981' : '#059669';
+    const chromeBg = theme === 'dark' ? '#14161B' : '#FFFFFF';
+    const borderColor = theme === 'dark' ? '#23262D' : '#E6E8EC';
+    const textColor = theme === 'dark' ? '#6E7584' : '#8A919E';
+    const tickColor = theme === 'dark' ? '#2C3039' : '#D5D9E0';
+    const emerald = theme === 'dark' ? '#19A25E' : '#0F8A4E';
 
     // Calculate dynamic step interval based on camera zoom
     const rawStep = 100 / camera.zoom;
@@ -67,7 +68,7 @@ export const RulerOverlay: React.FC<RulerOverlayProps> = ({
     topCtx.lineTo(topRect.width, topRect.height - 0.5);
     topCtx.stroke();
 
-    topCtx.font = '500 9px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+    topCtx.font = "500 9px 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
     topCtx.fillStyle = textColor;
     topCtx.strokeStyle = tickColor;
 
@@ -122,7 +123,7 @@ export const RulerOverlay: React.FC<RulerOverlayProps> = ({
     leftCtx.lineTo(leftRect.width - 0.5, leftRect.height);
     leftCtx.stroke();
 
-    leftCtx.font = '500 9px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+    leftCtx.font = "500 9px 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
     leftCtx.fillStyle = textColor;
     leftCtx.strokeStyle = tickColor;
 
@@ -170,26 +171,28 @@ export const RulerOverlay: React.FC<RulerOverlayProps> = ({
 
   return (
     <>
-      {/* 20px Top Ruler (anchored from left 68px to right 0px, top 44px) */}
-      <div className="absolute top-[44px] left-[68px] right-0 h-[20px] z-30 pointer-events-none select-none">
+      {/* Top ruler */}
+      <div
+        className="absolute right-0 z-30 pointer-events-none select-none"
+        style={{ top: STUDIO_HEADER_H, left: STUDIO_RAIL_W + STUDIO_RULER, height: STUDIO_RULER }}
+      >
         <canvas ref={topCanvasRef} className="w-full h-full block" />
       </div>
 
-      {/* 20px Left Ruler (anchored from top 44px to bottom 30px, left 48px) */}
-      <div className="absolute top-[64px] left-[48px] bottom-[30px] w-[20px] z-30 pointer-events-none select-none">
+      {/* Left ruler */}
+      <div
+        className="absolute z-30 pointer-events-none select-none"
+        style={{ top: STUDIO_HEADER_H + STUDIO_RULER, left: STUDIO_RAIL_W, bottom: STUDIO_FOOTER_H, width: STUDIO_RULER }}
+      >
         <canvas ref={leftCanvasRef} className="w-full h-full block" />
       </div>
 
-      {/* 20x20 Origin Block */}
+      {/* Origin block */}
       <div
-        className="absolute top-[44px] left-[48px] w-[20px] h-[20px] z-30 border-r border-b pointer-events-none flex items-center justify-center text-[8px] font-mono select-none"
-        style={{
-          backgroundColor: theme === 'dark' ? '#11151D' : '#FFFFFF',
-          borderColor: theme === 'dark' ? '#1F2633' : '#E4E4E7',
-          color: theme === 'dark' ? '#6B7280' : '#9CA3AF',
-        }}
+        className="ui-chrome absolute z-30 border-r border-b pointer-events-none flex items-center justify-center select-none"
+        style={{ top: STUDIO_HEADER_H, left: STUDIO_RAIL_W, width: STUDIO_RULER, height: STUDIO_RULER }}
       >
-        +
+        <span className="w-1.5 h-1.5 rounded-full bg-[var(--ui-border-strong)]" />
       </div>
     </>
   );

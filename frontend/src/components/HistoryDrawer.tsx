@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { BoardVersion, HistoryStore } from '../store/historyStore';
 import { YjsStore } from '../store/yjsStore';
+import { STUDIO_HEADER_H, STUDIO_FOOTER_H } from '../ui/layout';
 
 interface HistoryDrawerProps {
   isOpen: boolean;
@@ -52,8 +53,6 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
   }, [isOpen, roomId]);
 
   if (!isOpen) return null;
-
-  const isLight = theme === 'light';
 
   const handleCreateSnapshot = async () => {
     if (!store) return;
@@ -116,45 +115,31 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
 
   return (
     <div
-      className={`fixed top-11 right-0 bottom-0 z-30 w-96 flex flex-col border-l shadow-2xl transition-all duration-100 select-text ${
-        isLight
-          ? 'bg-white border-zinc-200 text-zinc-900'
-          : 'bg-[#12161F] border-[#1F2633] text-zinc-100'
-      }`}
+      style={{ top: STUDIO_HEADER_H, bottom: STUDIO_FOOTER_H }}
+      className="ui-drawer ui-drawer-right fixed right-0 z-30 w-full sm:w-96 border-l select-text"
     >
       {/* Header */}
-      <div
-        className={`h-11 px-3 flex items-center justify-between border-b shrink-0 ${
-          isLight ? 'border-zinc-200 bg-zinc-50/70' : 'border-[#1F2633] bg-[#161B22]/70'
-        }`}
-      >
-        <div className="flex items-center gap-2">
-          <History className="w-4 h-4 text-emerald-500" />
-          <span className="text-xs font-semibold uppercase tracking-wider font-mono">
-            Version Timeline ({versions.length})
-          </span>
+      <div className="ui-drawer-header">
+        <div className="ui-drawer-title">
+          <History className="w-4 h-4 text-[var(--ui-accent-text)]" />
+          <span>Version history</span>
+          <span className="ui-badge tabular-nums">{versions.length}</span>
         </div>
-        <button
-          onClick={onClose}
-          className="p-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors"
-        >
-          <X className="w-4 h-4" />
+        <button onClick={onClose} className="ui-icon-btn" title="Close" aria-label="Close">
+          <X />
         </button>
       </div>
 
       {/* Snapshot Creator Bar */}
-      <div
-        className={`p-3 border-b space-y-2 shrink-0 ${
-          isLight ? 'border-zinc-200 bg-zinc-50/40' : 'border-[#1F2633] bg-[#161B22]/40'
-        }`}
-      >
-        <div className="flex gap-1.5">
+      <div className="p-4 border-b border-[var(--ui-border)] space-y-2.5 shrink-0">
+        <label className="ui-section-label block">New snapshot</label>
+        <div className="flex gap-2">
           <input
             type="text"
             value={snapshotName}
             onChange={(e) => setSnapshotName(e.target.value)}
-            placeholder="Name this milestone (e.g. v1.2 Flow)..."
-            className="flex-1 px-2.5 py-1.5 text-xs font-mono rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 focus:outline-hidden focus:border-emerald-500"
+            placeholder="Name this milestone (e.g. v1.2 flow)"
+            className="ui-input flex-1 min-w-0"
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleCreateSnapshot();
             }}
@@ -162,19 +147,19 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
           <button
             onClick={handleCreateSnapshot}
             disabled={isCreating}
-            className="flex items-center gap-1 px-3 py-1.5 rounded text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 transition-colors shrink-0 shadow-2xs"
+            className="ui-btn ui-btn-primary shrink-0 !h-[34px]"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Snapshot</span>
+            {isCreating ? <span className="ui-spinner !w-3.5 !h-3.5" /> : <Plus />}
+            <span>Save</span>
           </button>
         </div>
 
         {statusMsg && (
           <div
-            className={`p-2 rounded text-xs flex items-center gap-1.5 font-mono ${
+            className={`px-3 py-2 rounded-lg text-[12px] flex items-center gap-2 border ${
               statusMsg.type === 'success'
-                ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/30'
-                : 'bg-red-500/10 text-red-500 border border-red-500/30'
+                ? 'bg-[var(--ui-accent-soft)] text-[var(--ui-accent-text)] border-[var(--ui-accent-border)]'
+                : 'bg-[var(--ui-danger-soft)] text-[var(--ui-danger)] border-[var(--ui-danger-border)]'
             }`}
           >
             {statusMsg.type === 'success' ? (
@@ -188,76 +173,64 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
       </div>
 
       {/* Timeline List */}
-      <div className="flex-1 p-3 overflow-y-auto space-y-2.5">
+      <div className="flex-1 p-4 overflow-y-auto space-y-2">
         {versions.length === 0 ? (
-          <div className="text-center py-10 space-y-2">
-            <Clock className="w-6 h-6 text-zinc-400 mx-auto opacity-50" />
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              No saved snapshots yet.
-            </p>
-            <p className="text-[11px] text-zinc-400">
-              Click "+ Snapshot" above to create a milestone version.
+          <div className="ui-empty">
+            <div className="ui-empty-icon">
+              <Clock className="w-5 h-5" />
+            </div>
+            <div className="ui-empty-title">No snapshots yet</div>
+            <p className="text-[12px] max-w-[240px]">
+              Name a milestone above and click Save to capture a version.
             </p>
           </div>
         ) : (
           versions.map((ver) => (
-            <div
-              key={ver.id}
-              className={`p-3 rounded-lg border transition-all ${
-                isLight
-                  ? 'bg-zinc-50/80 border-zinc-200 hover:border-zinc-300 shadow-2xs'
-                  : 'bg-[#161B22]/70 border-[#21262D] hover:border-zinc-700 shadow-2xs'
-              }`}
-            >
+            <div key={ver.id} className="ui-card group p-3 hover:border-[var(--ui-border-strong)]">
               <div className="flex items-start justify-between gap-2">
-                <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                <span className="text-[13px] font-medium text-[var(--ui-text)] truncate">
                   {ver.name}
                 </span>
-                <span
-                  className={`text-[9px] font-mono px-1.5 py-0.2 rounded border ${
-                    ver.isAutoSnapshot
-                      ? 'bg-zinc-200/50 dark:bg-zinc-800 text-zinc-500 border-zinc-300 dark:border-zinc-700'
-                      : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800 font-medium'
-                  }`}
-                >
-                  {ver.isAutoSnapshot ? 'AUTO' : 'MANUAL'}
+                <span className={`ui-badge shrink-0 !h-5 ${ver.isAutoSnapshot ? '' : 'ui-badge-accent'}`}>
+                  {ver.isAutoSnapshot ? 'Auto' : 'Manual'}
                 </span>
               </div>
 
-              <div className="flex items-center gap-3 mt-1.5 text-[10px] font-mono text-zinc-500 dark:text-zinc-400">
-                <span>{formatTimestamp(ver.timestamp)}</span>
-                <span>•</span>
-                <span>{ver.nodeCount} nodes, {ver.edgeCount} edges</span>
+              <div className="flex items-center gap-2 mt-1 text-[12px] text-[var(--ui-text-3)]">
+                <span className="font-mono text-[11.5px]">{formatTimestamp(ver.timestamp)}</span>
+                <span className="w-0.5 h-0.5 rounded-full bg-[var(--ui-text-3)]" />
+                <span className="tabular-nums">{ver.nodeCount} nodes, {ver.edgeCount} edges</span>
               </div>
 
               {/* Actions */}
-              <div className="flex items-center justify-between mt-3 pt-2 border-t border-zinc-200/60 dark:border-zinc-800/80">
+              <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-[var(--ui-border-subtle)]">
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => handleRestore(ver)}
-                    className="flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 transition-colors"
+                    className="ui-btn ui-btn-soft ui-btn-sm"
                     title="Restore this version onto current board"
                   >
-                    <RotateCcw className="w-3 h-3" />
+                    <RotateCcw />
                     <span>Restore</span>
                   </button>
 
                   <button
                     onClick={() => handleBranch(ver)}
-                    className="flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium bg-zinc-200/60 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 transition-colors"
+                    className="ui-btn ui-btn-ghost ui-btn-sm"
                     title="Branch this version into a new board"
                   >
-                    <GitBranch className="w-3 h-3" />
+                    <GitBranch />
                     <span>Branch</span>
                   </button>
                 </div>
 
                 <button
                   onClick={() => handleDelete(ver.id, ver.name)}
-                  className="p-1 rounded text-zinc-400 hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                  className="ui-icon-btn ui-icon-btn-sm hover:!text-[var(--ui-danger)] hover:!bg-[var(--ui-danger-soft)]"
                   title="Delete snapshot"
+                  aria-label="Delete snapshot"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 />
                 </button>
               </div>
             </div>
@@ -266,15 +239,10 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
       </div>
 
       {/* Footer */}
-      <div
-        className={`h-8 px-3 flex items-center justify-between text-[10px] font-mono border-t shrink-0 ${
-          isLight ? 'border-zinc-200 bg-zinc-50 text-zinc-500' : 'border-[#1F2633] bg-[#161B22] text-zinc-400'
-        }`}
-      >
-        <span>Yjs CRDT Binary State</span>
-        <span>Non-Destructive</span>
+      <div className="h-9 px-4 flex items-center justify-between gap-3 text-[11.5px] text-[var(--ui-text-3)] border-t border-[var(--ui-border)] bg-[var(--ui-surface-2)] shrink-0">
+        <span>Stored as Yjs CRDT state</span>
+        <span>Restores are non-destructive</span>
       </div>
     </div>
   );
 };
-

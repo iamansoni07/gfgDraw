@@ -10,7 +10,7 @@ import {
   FileCode,
   Image,
   Layers,
-  Edit2,
+  Pencil,
   Check,
   Play,
   FileText,
@@ -19,10 +19,15 @@ import {
   Bot,
   ShieldCheck,
   History,
-  FolderKanban,
+  ChevronDown,
+  Eye,
+  MoreHorizontal,
 } from 'lucide-react';
-import { UserAwareness, CanvasNode, CanvasEdge } from '../types/canvas';
+import { UserAwareness } from '../types/canvas';
 import { PluginRegistry, CustomExporter } from '../sdk/pluginApi';
+import { Tooltip } from '../ui/Tooltip';
+import { BrandMark } from '../ui/BrandMark';
+import { STUDIO_HEADER_H } from '../ui/layout';
 
 interface StudioHeaderProps {
   documentTitle: string;
@@ -83,11 +88,11 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
   onToggleHistory,
   isHistoryOpen,
   isEncrypted,
-  theme,
 }) => {
   const [editingTitle, setEditingTitle] = useState(false);
   const [localTitle, setLocalTitle] = useState(documentTitle);
   const [exportOpen, setExportOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const isReadOnly = role === 'view';
 
@@ -100,56 +105,32 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
 
   return (
     <header
-      className="fixed top-0 left-0 right-0 h-[44px] z-40 flex items-center justify-between px-3 border-b select-none transition-colors"
-      style={{
-        backgroundColor: theme === 'dark' ? '#11151D' : '#FFFFFF',
-        borderColor: theme === 'dark' ? '#1F2633' : '#E4E4E7',
-      }}
+      className="ui-chrome fixed top-0 left-0 right-0 z-40 flex items-center justify-between gap-3 px-3 sm:px-4 border-b select-none"
+      style={{ height: STUDIO_HEADER_H }}
     >
-      {/* LEFT: Custom Geometric Emblem + Title + Command Palette Trigger */}
-      <div className="flex items-center gap-3">
-        {/* Custom Geometric GFG Emblem + Workspace Launcher */}
-        <button
-          type="button"
-          onClick={onOpenWorkspace}
-          title="Open Workspace Blueprints & Folders"
-          className="flex items-center gap-2 p-1 -ml-1 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800/80 transition-colors cursor-pointer group"
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 28 28"
-            fill="none"
-            className="flex-shrink-0 group-hover:scale-105 transition-transform"
-            aria-label="GFG Draw Architectural Studio"
+      {/* LEFT: Brand / workspace launcher · document title · command search */}
+      <div className="flex items-center gap-1.5 min-w-0">
+        <Tooltip label="Workspaces & boards">
+          <button
+            type="button"
+            onClick={onOpenWorkspace}
+            aria-label="Open workspace boards and folders"
+            className="flex items-center gap-2 h-9 pl-1 pr-2 rounded-lg hover:bg-[var(--ui-hover)] transition-colors cursor-pointer"
           >
-            {/* Outer Precision Hexagonal Caliper Frame */}
-            <polygon
-              points="14,2 25,8.5 25,21.5 14,28 3,21.5 3,8.5"
-              fill={theme === 'dark' ? '#161B22' : '#F4F4F5'}
-              stroke={theme === 'dark' ? '#10B981' : '#059669'}
-              strokeWidth="1.8"
-            />
-            {/* Inner Precision Cross Ticks */}
-            <line x1="14" y1="5" x2="14" y2="25" stroke={theme === 'dark' ? '#10B981' : '#059669'} strokeWidth="1.2" strokeDasharray="3 2" />
-            <line x1="5" y1="15" x2="23" y2="15" stroke={theme === 'dark' ? '#10B981' : '#059669'} strokeWidth="1.2" strokeDasharray="3 2" />
-            {/* Center Core Node */}
-            <circle cx="14" cy="15" r="3" fill={theme === 'dark' ? '#10B981' : '#059669'} />
-          </svg>
-          <div className="flex items-baseline gap-1.5 text-left">
-            <span className="text-xs font-black tracking-wider uppercase text-zinc-900 dark:text-zinc-100 group-hover:text-emerald-500 transition-colors">
+            <BrandMark />
+            <span className="hidden sm:inline text-[13.5px] font-semibold tracking-[-0.01em] text-[var(--ui-text)]">
               GFG Draw
             </span>
-            <span className="hidden sm:inline-block text-[10px] font-mono font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
-              Drafting Studio
-            </span>
-          </div>
-        </button>
+            <ChevronDown className="hidden sm:block w-3.5 h-3.5 text-[var(--ui-text-3)]" />
+          </button>
+        </Tooltip>
 
-        <div className="w-[1px] h-4 bg-zinc-200 dark:bg-zinc-800" />
+        <span className="text-[var(--ui-border-strong)] text-lg font-light select-none" aria-hidden="true">
+          /
+        </span>
 
         {/* Document Title */}
-        <div className="flex items-center">
+        <div className="flex items-center min-w-0">
           {editingTitle && !isReadOnly ? (
             <div className="flex items-center gap-1">
               <input
@@ -162,342 +143,409 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
                   if (e.key === 'Enter') handleSaveTitle();
                   if (e.key === 'Escape') setEditingTitle(false);
                 }}
-                className="w-36 sm:w-48 px-1.5 py-0.5 text-xs font-medium bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-white rounded border border-emerald-500 outline-none"
+                className="ui-input !h-8 w-36 sm:w-56 !text-[13px] font-medium"
               />
-              <button
-                type="button"
-                onClick={handleSaveTitle}
-                className="text-emerald-500 hover:text-emerald-600"
-              >
-                <Check className="w-3 h-3" />
+              <button type="button" onClick={handleSaveTitle} className="ui-icon-btn ui-icon-btn-sm is-active" aria-label="Save title">
+                <Check />
               </button>
             </div>
           ) : (
             <button
               type="button"
               onClick={() => !isReadOnly && setEditingTitle(true)}
-              title={isReadOnly ? documentTitle : 'Click to rename document'}
-              className={`flex items-center gap-1 text-xs font-medium text-zinc-700 dark:text-zinc-300 max-w-[130px] sm:max-w-[220px] truncate ${
-                isReadOnly ? '' : 'hover:text-emerald-600 dark:hover:text-emerald-400'
+              title={isReadOnly ? documentTitle : 'Rename document'}
+              className={`group flex items-center gap-1.5 h-8 px-2 rounded-lg text-[13.5px] font-medium text-[var(--ui-text)] max-w-[120px] sm:max-w-[260px] transition-colors ${
+                isReadOnly ? 'cursor-default' : 'hover:bg-[var(--ui-hover)]'
               }`}
             >
               <span className="truncate">{documentTitle}</span>
-              {!isReadOnly && <Edit2 className="w-2.5 h-2.5 opacity-40 hover:opacity-100" />}
+              {!isReadOnly && (
+                <Pencil className="w-3 h-3 flex-shrink-0 text-[var(--ui-text-3)] opacity-0 group-hover:opacity-100 transition-opacity" />
+              )}
             </button>
           )}
         </div>
 
-        {/* ⌘K Quick Command Palette Button */}
+        {/* ⌘K Command Search */}
         <button
           type="button"
           onClick={onOpenCommandPalette}
-          title="Quick Commands (⌘K / Ctrl+K)"
-          className="hidden md:flex items-center gap-1.5 px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700/60 text-[11px] font-mono text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 hover:border-zinc-300 transition-colors"
+          title="Search & commands (⌘K / Ctrl+K)"
+          className="hidden lg:flex items-center gap-2 h-8 w-56 xl:w-64 ml-2 pl-2.5 pr-1.5 rounded-lg bg-[var(--ui-surface-2)] border border-[var(--ui-border)] text-[12.5px] text-[var(--ui-text-3)] hover:border-[var(--ui-border-strong)] hover:text-[var(--ui-text-2)] transition-colors"
         >
-          <Search className="w-3 h-3" />
-          <span>Quick actions</span>
-          <kbd className="text-[9px] px-1 bg-zinc-200 dark:bg-zinc-700 rounded text-zinc-600 dark:text-zinc-300">
-            ⌘K
-          </kbd>
+          <Search className="w-3.5 h-3.5" />
+          <span className="flex-1 text-left">Search or run a command…</span>
+          <kbd className="ui-kbd">⌘K</kbd>
+        </button>
+        <button
+          type="button"
+          onClick={onOpenCommandPalette}
+          aria-label="Search & commands"
+          className="ui-icon-btn hidden md:inline-flex lg:hidden"
+        >
+          <Search />
         </button>
       </div>
 
-      {/* RIGHT: Avatars + Follow Spotlight + Role Badge + Share + Export */}
-      <div className="flex items-center gap-2">
-        {/* Collaborators Avatar Stack */}
-        <div className="flex items-center -space-x-1 pl-1">
+      {/* RIGHT */}
+      <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
+        {/* Collaborators */}
+        <div className="hidden sm:flex items-center -space-x-1.5 mr-1">
           {remoteUsers.slice(0, 4).map((user) => (
             <div
               key={user.id}
               title={user.name || 'Collaborator'}
-              style={{ backgroundColor: user.color || '#10B981' }}
-              className="w-5 h-5 rounded-full border border-white dark:border-zinc-900 flex items-center justify-center text-[9px] font-bold text-white shadow-sm flex-shrink-0"
+              style={{ backgroundColor: user.color || '#19a25e' }}
+              className="ui-avatar"
             >
               {(user.name || 'U').slice(0, 1).toUpperCase()}
             </div>
           ))}
           {remoteUsers.length > 4 && (
-            <div className="w-5 h-5 rounded-full bg-zinc-200 dark:bg-zinc-700 border border-white dark:border-zinc-900 flex items-center justify-center text-[9px] font-mono font-bold text-zinc-600 dark:text-zinc-300 shadow-sm flex-shrink-0">
+            <div className="ui-avatar !bg-[var(--ui-surface-3)] !text-[var(--ui-text-2)]">
               +{remoteUsers.length - 4}
             </div>
           )}
           {remoteUsers.length === 0 && (
             <div
-              className="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-[9px]"
+              className="flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-[var(--ui-surface-2)] border border-[var(--ui-border)] text-[12px] text-[var(--ui-text-2)]"
               title="You are live in this studio session"
             >
-              <Users className="w-3 h-3" />
+              <span className="ui-live-dot" />
+              <Users className="w-3.5 h-3.5" />
             </div>
           )}
         </div>
 
-        <div className="w-[1px] h-4 bg-zinc-200 dark:bg-zinc-800" />
-
-        {/* Follow Presenter Spotlight Toggle */}
-        <button
-          type="button"
-          onClick={onToggleFollowPresenter}
-          title={
-            isFollowingPresenter
-              ? 'Spotlight: Following Presenter (Click to unlock)'
-              : 'Spotlight: Follow Presenter Viewport'
-          }
-          className={`px-2 py-1 rounded text-xs font-mono font-medium flex items-center gap-1.5 transition-all ${
-            isFollowingPresenter
-              ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-500/30'
-              : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800'
-          }`}
-        >
-          <Radio className={`w-3.5 h-3.5 ${isFollowingPresenter ? 'animate-pulse text-white' : ''}`} />
-          <span className="hidden sm:inline">
-            {isFollowingPresenter ? 'Spotlight ON' : 'Follow'}
-          </span>
-        </button>
-
-        {/* Broadcast as Presenter (Editor only) */}
-        {!isReadOnly && (
-          <button
-            type="button"
-            onClick={onTogglePresenter}
-            title={
-              isPresenter
-                ? 'Broadcasting Viewport to Session (Click to stop)'
-                : 'Broadcast Viewport as Presenter'
-            }
-            className={`px-2 py-1 rounded text-xs font-mono font-medium flex items-center gap-1.5 transition-all ${
-              isPresenter
-                ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-500/30'
-                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800'
-            }`}
-          >
-            <Video className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">{isPresenter ? 'Broadcasting' : 'Present'}</span>
-          </button>
-        )}
-
-        {/* Zero-Knowledge E2EE Badge */}
+        {/* Encryption + role */}
         {isEncrypted && (
-          <div
-            title="Zero-Knowledge E2EE Active: AES-GCM 256-bit encryption key stored only in URL fragment (#key=...)"
-            className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold tracking-tight bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-            <span className="hidden sm:inline">E2EE</span>
-          </div>
-        )}
-
-        {/* Editor / Read-Only Role Badge */}
-        <div
-          className={`hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono font-bold tracking-tight border ${
-            isReadOnly
-              ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'
-              : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'
-          }`}
-        >
           <span
-            className={`w-1.5 h-1.5 rounded-full ${
-              isReadOnly ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'
-            }`}
-          />
-          <span>{isReadOnly ? 'VIEWER' : 'EDITOR'}</span>
+            title="End-to-end encrypted: AES-GCM 256-bit key lives only in the URL fragment (#key=...)"
+            className="ui-badge ui-badge-accent"
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">Encrypted</span>
+          </span>
+        )}
+        <span className={`hidden sm:inline-flex ui-badge ${isReadOnly ? 'ui-badge-warning' : ''}`}>
+          {isReadOnly ? <Eye className="w-3.5 h-3.5" /> : <span className="ui-live-dot !w-1.5 !h-1.5" />}
+          <span>{isReadOnly ? 'Viewing' : 'Editing'}</span>
+        </span>
+
+        <span className="ui-divider-v mx-1 hidden sm:block" />
+
+        {/* Panels & assistants */}
+        <div className="hidden md:flex items-center gap-0.5">
+          {onToggleDocs && (
+            <Tooltip label={isDocsOpen ? 'Close docs' : 'Docs'}>
+              <button
+                type="button"
+                onClick={onToggleDocs}
+                aria-label={isDocsOpen ? 'Close document spec pane' : 'Open document spec pane'}
+                aria-pressed={!!isDocsOpen}
+                className={`ui-icon-btn ${isDocsOpen ? 'is-active' : ''}`}
+              >
+                <FileText />
+              </button>
+            </Tooltip>
+          )}
+          {onToggleHistory && (
+            <Tooltip label={isHistoryOpen ? 'Close history' : 'Version history'}>
+              <button
+                type="button"
+                onClick={onToggleHistory}
+                aria-label={isHistoryOpen ? 'Close version timeline' : 'Open version timeline'}
+                aria-pressed={!!isHistoryOpen}
+                className={`ui-icon-btn ${isHistoryOpen ? 'is-active' : ''}`}
+              >
+                <History />
+              </button>
+            </Tooltip>
+          )}
+          {onToggleCodeDrawer && (
+            <Tooltip label={isCodeDrawerOpen ? 'Close code' : 'Diagram as code'}>
+              <button
+                type="button"
+                onClick={onToggleCodeDrawer}
+                aria-label={isCodeDrawerOpen ? 'Close code drawer' : 'Open diagram-as-code (Mermaid)'}
+                aria-pressed={!!isCodeDrawerOpen}
+                className={`ui-icon-btn ${isCodeDrawerOpen ? 'is-active' : ''}`}
+              >
+                <Code />
+              </button>
+            </Tooltip>
+          )}
+          {onOpenMcpModal && (
+            <Tooltip label="Connect AI agent (MCP)">
+              <button
+                type="button"
+                onClick={onOpenMcpModal}
+                aria-label="Connect AI agent via Model Context Protocol (MCP)"
+                className="ui-icon-btn"
+              >
+                <Bot />
+              </button>
+            </Tooltip>
+          )}
+
+          {/* Export / Import */}
+          <div className="relative">
+            <Tooltip label="Export & import">
+              <button
+                type="button"
+                onClick={() => setExportOpen((o) => !o)}
+                aria-label="Export / Import"
+                aria-expanded={exportOpen}
+                className={`ui-icon-btn ${exportOpen ? 'is-active' : ''}`}
+              >
+                <Download />
+              </button>
+            </Tooltip>
+
+            {exportOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setExportOpen(false)} aria-hidden="true" />
+                <div
+                  className="ui-menu absolute right-0 top-10 w-60 z-50 select-none"
+                  onClick={() => setExportOpen(false)}
+                >
+                  <div className="ui-menu-label">Export</div>
+                  <button type="button" onClick={onExportCanvas} className="ui-menu-item">
+                    <FileCode />
+                    <span className="flex-1">JSON Canvas</span>
+                    <span className="text-[11px] text-[var(--ui-text-3)]">.canvas</span>
+                  </button>
+                  <button type="button" onClick={onExportPNG} className="ui-menu-item">
+                    <Image />
+                    <span className="flex-1">PNG image</span>
+                    <span className="text-[11px] text-[var(--ui-text-3)]">.png</span>
+                  </button>
+                  <button type="button" onClick={onExportSVG} className="ui-menu-item">
+                    <Layers />
+                    <span className="flex-1">SVG vector</span>
+                    <span className="text-[11px] text-[var(--ui-text-3)]">.svg</span>
+                  </button>
+                  {onExportPDF && (
+                    <button type="button" onClick={onExportPDF} className="ui-menu-item">
+                      <FileText />
+                      <span className="flex-1">Frames as PDF</span>
+                      <span className="text-[11px] text-[var(--ui-text-3)]">.pdf</span>
+                    </button>
+                  )}
+
+                  {/* Plugin Custom Exporters */}
+                  {onCustomExport &&
+                    PluginRegistry.getAllExporters().map((exp) => (
+                      <button
+                        key={exp.id}
+                        type="button"
+                        onClick={() => onCustomExport(exp)}
+                        className="ui-menu-item"
+                      >
+                        <FileCode />
+                        <span className="flex-1">{exp.label}</span>
+                      </button>
+                    ))}
+
+                  <div className="ui-menu-sep" />
+                  <div className="ui-menu-label">Import</div>
+                  <label className="ui-menu-item" onClick={(e) => e.stopPropagation()}>
+                    <Upload />
+                    <span className="flex-1">Import .canvas file</span>
+                    <input
+                      type="file"
+                      accept=".canvas,.json"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) onImportCanvasFile(file);
+                        setExportOpen(false);
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
-        <div className="w-[1px] h-4 bg-zinc-200 dark:bg-zinc-800" />
-
-        {/* Export / Import Menu */}
-        <div className="relative">
+        {/* Compact overflow menu (small screens) — same actions as the desktop toolbar */}
+        <div className="relative md:hidden">
           <button
             type="button"
-            onClick={() => setExportOpen((o) => !o)}
-            title="Export / Import"
-            className="p-1.5 rounded text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            onClick={() => setMoreOpen((o) => !o)}
+            aria-label="More actions"
+            aria-expanded={moreOpen}
+            className={`ui-icon-btn ${moreOpen ? 'is-active' : ''}`}
           >
-            <Download className="w-3.5 h-3.5" />
+            <MoreHorizontal />
           </button>
-
-          {exportOpen && (
-            <div
-              className="absolute right-0 top-9 w-52 p-1.5 rounded-lg border shadow-xl space-y-0.5 text-xs font-medium z-50 select-none animate-in fade-in duration-75"
-              style={{
-                backgroundColor: theme === 'dark' ? '#11151D' : '#FFFFFF',
-                borderColor: theme === 'dark' ? '#1F2633' : '#E4E4E7',
-              }}
-              onClick={() => setExportOpen(false)}
-            >
-              <button
-                type="button"
-                onClick={onExportCanvas}
-                className="w-full text-left px-2.5 py-1.5 rounded text-zinc-700 dark:text-zinc-200 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-2 transition-colors"
+          {moreOpen && (
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setMoreOpen(false)} aria-hidden="true" />
+              <div
+                className="ui-menu fixed right-3 w-60 z-50 max-h-[70vh] overflow-y-auto select-none"
+                style={{ top: STUDIO_HEADER_H + 4 }}
+                onClick={() => setMoreOpen(false)}
               >
-                <FileCode className="w-3.5 h-3.5 text-emerald-500" />
-                <span>Export .canvas (JSON Canvas)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onExportPNG}
-                className="w-full text-left px-2.5 py-1.5 rounded text-zinc-700 dark:text-zinc-200 hover:bg-blue-500/10 hover:text-blue-500 flex items-center gap-2 transition-colors"
-              >
-                <Image className="w-3.5 h-3.5 text-blue-500" />
-                <span>Export as PNG</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onExportSVG}
-                className="w-full text-left px-2.5 py-1.5 rounded text-zinc-700 dark:text-zinc-200 hover:bg-purple-500/10 hover:text-purple-500 flex items-center gap-2 transition-colors"
-              >
-                <Layers className="w-3.5 h-3.5 text-purple-500" />
-                <span>Export as SVG</span>
-              </button>
-
-              {onExportPDF && (
-                <button
-                  type="button"
-                  onClick={onExportPDF}
-                  className="w-full text-left px-2.5 py-1.5 rounded text-zinc-700 dark:text-zinc-200 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-2 transition-colors"
-                >
-                  <FileText className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>Export Frames as PDF</span>
-                </button>
-              )}
-
-              {/* Plugin Custom Exporters */}
-              {onCustomExport &&
-                PluginRegistry.getAllExporters().map((exp) => (
-                  <button
-                    key={exp.id}
-                    type="button"
-                    onClick={() => onCustomExport(exp)}
-                    className="w-full text-left px-2.5 py-1.5 rounded text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-2 transition-colors"
-                  >
-                    <FileCode className="w-3.5 h-3.5 text-emerald-500" />
-                    <span>{exp.label}</span>
+                {onOpenCommandPalette && (
+                  <button type="button" onClick={onOpenCommandPalette} className="ui-menu-item">
+                    <Search />
+                    <span className="flex-1">Search & commands</span>
                   </button>
-                ))}
-
-              <div className="h-[1px] bg-zinc-200 dark:bg-zinc-800 my-1" />
-
-              <label className="w-full text-left px-2.5 py-1.5 rounded text-zinc-700 dark:text-zinc-200 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 flex items-center gap-2 cursor-pointer transition-colors">
-                <Upload className="w-3.5 h-3.5 text-amber-500" />
-                <span>Import .canvas file</span>
-                <input
-                  type="file"
-                  accept=".canvas,.json"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) onImportCanvasFile(file);
-                  }}
-                  className="hidden"
-                />
-              </label>
-            </div>
+                )}
+                {onToggleDocs && (
+                  <button type="button" onClick={onToggleDocs} className={`ui-menu-item ${isDocsOpen ? 'is-active' : ''}`}>
+                    <FileText />
+                    <span className="flex-1">Docs</span>
+                    {isDocsOpen && <Check />}
+                  </button>
+                )}
+                {onToggleHistory && (
+                  <button type="button" onClick={onToggleHistory} className={`ui-menu-item ${isHistoryOpen ? 'is-active' : ''}`}>
+                    <History />
+                    <span className="flex-1">Version history</span>
+                    {isHistoryOpen && <Check />}
+                  </button>
+                )}
+                {onToggleCodeDrawer && (
+                  <button type="button" onClick={onToggleCodeDrawer} className={`ui-menu-item ${isCodeDrawerOpen ? 'is-active' : ''}`}>
+                    <Code />
+                    <span className="flex-1">Diagram as code</span>
+                    {isCodeDrawerOpen && <Check />}
+                  </button>
+                )}
+                {onOpenMcpModal && (
+                  <button type="button" onClick={onOpenMcpModal} className="ui-menu-item">
+                    <Bot />
+                    <span className="flex-1">Connect AI agent (MCP)</span>
+                  </button>
+                )}
+                <div className="ui-menu-sep" />
+                <div className="ui-menu-label">Live session</div>
+                <button type="button" onClick={onToggleFollowPresenter} className={`ui-menu-item ${isFollowingPresenter ? 'is-active' : ''}`}>
+                  <Radio />
+                  <span className="flex-1">Follow presenter</span>
+                  {isFollowingPresenter && <Check />}
+                </button>
+                {!isReadOnly && (
+                  <button type="button" onClick={onTogglePresenter} className={`ui-menu-item ${isPresenter ? 'is-active' : ''}`}>
+                    <Video />
+                    <span className="flex-1">Broadcast my viewport</span>
+                    {isPresenter && <Check />}
+                  </button>
+                )}
+                <div className="ui-menu-sep" />
+                <div className="ui-menu-label">Export</div>
+                <button type="button" onClick={onExportCanvas} className="ui-menu-item">
+                  <FileCode />
+                  <span className="flex-1">JSON Canvas</span>
+                </button>
+                <button type="button" onClick={onExportPNG} className="ui-menu-item">
+                  <Image />
+                  <span className="flex-1">PNG image</span>
+                </button>
+                <button type="button" onClick={onExportSVG} className="ui-menu-item">
+                  <Layers />
+                  <span className="flex-1">SVG vector</span>
+                </button>
+                {onExportPDF && (
+                  <button type="button" onClick={onExportPDF} className="ui-menu-item">
+                    <FileText />
+                    <span className="flex-1">Frames as PDF</span>
+                  </button>
+                )}
+                {onCustomExport &&
+                  PluginRegistry.getAllExporters().map((exp) => (
+                    <button key={exp.id} type="button" onClick={() => onCustomExport(exp)} className="ui-menu-item">
+                      <FileCode />
+                      <span className="flex-1">{exp.label}</span>
+                    </button>
+                  ))}
+                <label className="ui-menu-item" onClick={(e) => e.stopPropagation()}>
+                  <Upload />
+                  <span className="flex-1">Import .canvas file</span>
+                  <input
+                    type="file"
+                    accept=".canvas,.json"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) onImportCanvasFile(file);
+                      setMoreOpen(false);
+                    }}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </>
           )}
         </div>
 
-        {/* Docs Split-Pane Toggle */}
-        {onToggleDocs && (
-          <button
-            type="button"
-            onClick={onToggleDocs}
-            title={isDocsOpen ? 'Close Document Spec Pane' : 'Open Document Spec Pane'}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-mono font-medium transition-colors ${
-              isDocsOpen
-                ? 'bg-emerald-600 text-white shadow-2xs'
-                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800'
-            }`}
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Docs</span>
-          </button>
-        )}
+        {/* Live session controls */}
+        <div className="hidden md:flex items-center gap-0.5">
+          <Tooltip label={isFollowingPresenter ? 'Stop following presenter' : 'Follow presenter'}>
+            <button
+              type="button"
+              onClick={onToggleFollowPresenter}
+              aria-label={isFollowingPresenter ? 'Stop following presenter viewport' : 'Follow presenter viewport'}
+              aria-pressed={isFollowingPresenter}
+              className={`ui-btn ui-btn-ghost ui-btn-sm !h-8 ${isFollowingPresenter ? 'is-active' : ''}`}
+            >
+              <Radio className={isFollowingPresenter ? 'animate-pulse' : ''} />
+              <span className="hidden xl:inline">{isFollowingPresenter ? 'Following' : 'Follow'}</span>
+            </button>
+          </Tooltip>
 
-        {/* Version History Timeline Toggle */}
-        {onToggleHistory && (
-          <button
-            type="button"
-            onClick={onToggleHistory}
-            title={isHistoryOpen ? 'Close Version Timeline' : 'Open Version Timeline'}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-mono font-medium transition-colors ${
-              isHistoryOpen
-                ? 'bg-emerald-600 text-white shadow-2xs'
-                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800'
-            }`}
-          >
-            <History className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">History</span>
-          </button>
-        )}
+          {!isReadOnly && (
+            <Tooltip label={isPresenter ? 'Stop broadcasting viewport' : 'Broadcast my viewport'}>
+              <button
+                type="button"
+                onClick={onTogglePresenter}
+                aria-label={isPresenter ? 'Stop broadcasting viewport' : 'Broadcast viewport as presenter'}
+                aria-pressed={isPresenter}
+                className={`ui-btn ui-btn-ghost ui-btn-sm !h-8 ${isPresenter ? 'is-active' : ''}`}
+              >
+                <Video />
+                <span className="hidden xl:inline">{isPresenter ? 'Broadcasting' : 'Broadcast'}</span>
+              </button>
+            </Tooltip>
+          )}
+        </div>
 
-        {/* Diagram-as-Code Drawer Toggle */}
-        {onToggleCodeDrawer && (
-          <button
-            type="button"
-            onClick={onToggleCodeDrawer}
-            title={isCodeDrawerOpen ? 'Close Code Drawer' : 'Open Diagram-as-Code (Mermaid)'}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-mono font-medium transition-colors ${
-              isCodeDrawerOpen
-                ? 'bg-emerald-600 text-white shadow-2xs'
-                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800'
-            }`}
-          >
-            <Code className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Mermaid</span>
-          </button>
-        )}
+        <span className="ui-divider-v mx-1 hidden md:block" />
 
-        {/* Connect AI Agent via MCP Modal */}
-        {onOpenMcpModal && (
-          <button
-            type="button"
-            onClick={onOpenMcpModal}
-            title="Connect AI Agent via Model Context Protocol (MCP)"
-            className="flex items-center gap-1 px-2 py-1 rounded text-xs font-mono font-medium text-zinc-600 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-          >
-            <Bot className="w-3.5 h-3.5 text-emerald-500" />
-            <span className="hidden lg:inline">MCP</span>
-          </button>
-        )}
-
-        {/* BYOK AI Assistant Modal */}
+        {/* AI */}
         {onOpenAiAssistant && (
           <button
             type="button"
             onClick={onOpenAiAssistant}
-            title="AI Assistant: Prompt-to-Architecture, ERD, Auto-Tidy"
-            className="flex items-center gap-1 px-2 py-1 rounded text-xs font-mono font-medium bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 transition-colors"
+            title="AI Assistant: prompt-to-architecture, ERD, auto-tidy"
+            className="ui-btn ui-btn-soft ui-btn-sm !h-8"
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">AI</span>
+            <Sparkles />
+            <span className="hidden lg:inline">Ask AI</span>
           </button>
         )}
 
-        <div className="w-[1px] h-4 bg-zinc-200 dark:bg-zinc-800" />
-
-        {/* Present Slide Mode Trigger */}
+        {/* Present */}
         {onStartPresentation && (
           <button
             type="button"
             onClick={onStartPresentation}
-            title="Start Slide Presentation Mode (⌘+Enter)"
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-mono font-medium transition-colors"
+            title="Start slide presentation (⌘+Enter)"
+            className="ui-btn ui-btn-secondary ui-btn-sm !h-8"
           >
-            <Play className="w-3.5 h-3.5 fill-current" />
+            <Play className="fill-current" />
             <span className="hidden sm:inline">Present</span>
           </button>
         )}
 
-        {/* Share Modal Trigger */}
-        <button
-          type="button"
-          onClick={onOpenShare}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 text-white text-xs font-semibold shadow-sm transition-all"
-        >
-          <Share2 className="w-3.5 h-3.5" />
+        {/* Share */}
+        <button type="button" onClick={onOpenShare} className="ui-btn ui-btn-primary ui-btn-sm !h-8">
+          <Share2 />
           <span>Share</span>
         </button>
       </div>
     </header>
   );
 };
-

@@ -20,6 +20,7 @@ import {
   EndpointMarker,
 } from '../types/canvas';
 import { worldToScreen } from '../engine/camera';
+import { STUDIO_CANVAS_LEFT, STUDIO_CANVAS_TOP, STUDIO_TOOLBAR_GAP, STUDIO_TOOLBAR_H } from '../ui/layout';
 
 interface SelectionInspectorProps {
   selectedNodes: CanvasNode[];
@@ -75,9 +76,9 @@ export const SelectionInspector: React.FC<SelectionInspectorProps> = ({
     primaryEdge?.routing || primaryEdge?._ext?.routing || 'elbow';
   const currentToEnd: EndpointMarker = primaryEdge?.toEnd || 'arrow';
 
-  // Calculate screen position: 10px above top bounding box center (accounting for 68px left rail + 64px header/ruler)
-  const canvasOffsetX = 68;
-  const canvasOffsetY = 64;
+  // Calculate screen position: 10px above top bounding box center (accounting for left rail + header + rulers)
+  const canvasOffsetX = STUDIO_CANVAS_LEFT;
+  const canvasOffsetY = STUDIO_CANVAS_TOP;
   const topLeftScreen = worldToScreen(bounds.minX, bounds.minY, camera);
   const bottomRightScreen = worldToScreen(bounds.maxX, bounds.maxY, camera);
 
@@ -86,22 +87,19 @@ export const SelectionInspector: React.FC<SelectionInspectorProps> = ({
 
   // Clamp within viewport so inspector doesn't clip offscreen
   const posX = Math.max(220, Math.min(window.innerWidth - 200, screenCenterX));
-  const posY = Math.max(76, screenTopY - 10);
+  const posY = Math.max(STUDIO_CANVAS_TOP + STUDIO_TOOLBAR_GAP + STUDIO_TOOLBAR_H + 8, screenTopY - 12);
 
   return (
     <div
-      className="fixed z-50 transform -translate-x-1/2 -translate-y-full flex items-center gap-2 p-1.5 px-3 rounded-md border shadow-lg backdrop-blur-md select-none animate-in fade-in zoom-in-95 duration-100"
+      className="ui-floating fixed z-50 transform -translate-x-1/2 -translate-y-full flex items-center gap-1.5 h-11 px-2 !rounded-xl select-none animate-[ui-pop_160ms_cubic-bezier(0.16,1,0.3,1)]"
       style={{
         left: `${posX}px`,
         top: `${posY}px`,
-        backgroundColor: theme === 'dark' ? '#11151D' : '#FFFFFF',
-        borderColor: theme === 'dark' ? '#1F2633' : '#E4E4E7',
-        boxShadow: theme === 'dark' ? '0 8px 24px -4px rgba(0,0,0,0.5)' : '0 8px 24px -4px rgba(0,0,0,0.1)',
       }}
       onClick={(e) => e.stopPropagation()}
     >
       {/* Color Swatches */}
-      <div className="flex items-center gap-1.5 pr-2 border-r border-zinc-200 dark:border-[#1F2633]">
+      <div className="flex items-center gap-1.5 px-1 pr-2.5 border-r border-[var(--ui-border)]">
         {SWATCHES.map((color) => {
           const isSelected = currentColor.toLowerCase() === color.toLowerCase();
           return (
@@ -111,10 +109,10 @@ export const SelectionInspector: React.FC<SelectionInspectorProps> = ({
               onClick={() => onChangeColor(color)}
               style={{ backgroundColor: color }}
               title={`Color ${color}`}
-              className={`w-3.5 h-3.5 rounded-sm border transition-all ${
+              className={`w-[18px] h-[18px] rounded-full border transition-all ${
                 isSelected
-                  ? 'ring-2 ring-emerald-500 ring-offset-1 border-white dark:ring-offset-gray-900 scale-110'
-                  : 'border-black/10 dark:border-white/20 hover:scale-110'
+                  ? 'ring-2 ring-[var(--ui-accent)] ring-offset-2 ring-offset-[var(--ui-surface)] border-transparent'
+                  : 'border-black/10 dark:border-white/15 hover:scale-110'
               }`}
             />
           );
@@ -122,7 +120,7 @@ export const SelectionInspector: React.FC<SelectionInspectorProps> = ({
       </div>
 
       {/* Stroke Width Selector (1px, 2px, 4px) */}
-      <div className="flex items-center gap-1 pr-2 border-r border-zinc-200 dark:border-[#1F2633]">
+      <div className="flex items-center gap-0.5 pr-2 border-r border-[var(--ui-border)]">
         {[
           { label: 'Hairline', width: 1, height: 'h-[1px]' },
           { label: 'Medium', width: 2, height: 'h-[2px]' },
@@ -135,11 +133,7 @@ export const SelectionInspector: React.FC<SelectionInspectorProps> = ({
               type="button"
               onClick={() => onChangeStrokeWidth(item.width)}
               title={`${item.label} (${item.width}px)`}
-              className={`w-6 h-6 rounded flex items-center justify-center transition-all ${
-                isActive
-                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-500/30'
-                  : 'text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#1A202C]'
-              }`}
+              className={`ui-icon-btn ui-icon-btn-sm ${isActive ? 'is-active' : ''}`}
             >
               <span className={`w-3 bg-current ${item.height}`} />
             </button>
@@ -148,7 +142,7 @@ export const SelectionInspector: React.FC<SelectionInspectorProps> = ({
       </div>
 
       {/* Style Mode: Precision | Blueprint | Ink */}
-      <div className="flex items-center gap-0.5 p-0.5 rounded bg-zinc-100 dark:bg-[#161C26] border border-zinc-200 dark:border-[#1F2633] text-[11px] font-mono">
+      <div className="ui-segmented">
         {(['precision', 'blueprint', 'ink'] as RenderMode[]).map((mode) => {
           const isActive = currentRenderMode === mode;
           return (
@@ -157,11 +151,7 @@ export const SelectionInspector: React.FC<SelectionInspectorProps> = ({
               type="button"
               onClick={() => onChangeRenderMode(mode)}
               title={`Render Style: ${mode.toUpperCase()}`}
-              className={`px-2 py-0.5 rounded capitalize transition-all ${
-                isActive
-                  ? 'bg-emerald-500 text-white font-semibold shadow-xs'
-                  : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
-              }`}
+              className={`ui-segment !h-6 capitalize ${isActive ? 'is-active is-accent' : ''}`}
             >
               {mode}
             </button>
@@ -171,9 +161,9 @@ export const SelectionInspector: React.FC<SelectionInspectorProps> = ({
 
       {/* Edge Connector Controls (Routing Mode & Endpoints) */}
       {selectedEdges.length > 0 && onChangeRoutingMode && (
-        <div className="flex items-center gap-1 pl-2 border-l border-zinc-200 dark:border-[#1F2633]">
+        <div className="flex items-center gap-1 pl-2 border-l border-[var(--ui-border)]">
           {/* Routing Mode */}
-          <div className="flex items-center gap-0.5 p-0.5 rounded bg-zinc-100 dark:bg-[#161C26] border border-zinc-200 dark:border-[#1F2633]">
+          <div className="ui-segmented">
             {[
               { id: 'elbow', label: 'Elbow', icon: <CornerDownRight className="w-3 h-3" /> },
               { id: 'curved', label: 'Curved', icon: <Spline className="w-3 h-3" /> },
@@ -186,11 +176,7 @@ export const SelectionInspector: React.FC<SelectionInspectorProps> = ({
                   type="button"
                   onClick={() => onChangeRoutingMode(r.id as RoutingMode)}
                   title={`Routing: ${r.label}`}
-                  className={`p-1 rounded flex items-center justify-center transition-all ${
-                    isActive
-                      ? 'bg-emerald-500 text-white shadow-xs'
-                      : 'text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
-                  }`}
+                  className={`ui-segment !h-6 !min-w-6 !px-1 ${isActive ? 'is-active is-accent' : ''}`}
                 >
                   {r.icon}
                 </button>
@@ -214,11 +200,7 @@ export const SelectionInspector: React.FC<SelectionInspectorProps> = ({
                     type="button"
                     onClick={() => onChangeEndpoint('to', m.id as EndpointMarker)}
                     title={`End: ${m.label}`}
-                    className={`p-1 rounded flex items-center justify-center transition-all ${
-                      isActive
-                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                        : 'text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
-                    }`}
+                    className={`ui-icon-btn ui-icon-btn-sm ${isActive ? 'is-active' : ''}`}
                   >
                     {m.icon}
                   </button>
@@ -231,7 +213,7 @@ export const SelectionInspector: React.FC<SelectionInspectorProps> = ({
 
       {/* Fill Style Toggle (Shapes only) */}
       {selectedNodes.some((n) => n._ext?.shape && n._ext.shape !== 'frame') && (
-        <div className="flex items-center gap-0.5 pl-1.5 border-l border-zinc-200 dark:border-[#1F2633]">
+        <div className="flex items-center pl-2 border-l border-[var(--ui-border)]"><div className="ui-segmented">
           {(['none', 'solid', 'hachure'] as FillStyle[]).map((f) => {
             const isActive = currentFill === f;
             return (
@@ -240,25 +222,24 @@ export const SelectionInspector: React.FC<SelectionInspectorProps> = ({
                 type="button"
                 onClick={() => onChangeFillStyle(f)}
                 title={`Fill: ${f}`}
-                className={`px-1.5 py-0.5 text-[10px] uppercase font-mono rounded transition-all ${
-                  isActive
-                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-bold'
-                    : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
-                }`}
+                className={`ui-segment !h-6 ${isActive ? 'is-active is-accent' : ''}`}
               >
                 {f === 'none' ? 'Empty' : f === 'solid' ? 'Fill' : 'Hatch'}
               </button>
             );
           })}
+          </div>
         </div>
       )}
+
+      <span className="ui-divider-v mx-0.5" />
 
       {/* Duplicate */}
       <button
         type="button"
         onClick={onDuplicate}
         title="Duplicate (Ctrl+D)"
-        className="p-1 rounded text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#1A202C] transition-colors ml-1"
+        className="ui-icon-btn ui-icon-btn-sm"
       >
         <Copy className="w-3.5 h-3.5" />
       </button>
@@ -268,7 +249,7 @@ export const SelectionInspector: React.FC<SelectionInspectorProps> = ({
         type="button"
         onClick={onDelete}
         title="Delete Selection (Delete / Backspace)"
-        className="p-1 rounded text-red-500 hover:bg-red-500/15 transition-colors"
+        className="ui-icon-btn ui-icon-btn-sm !text-[var(--ui-danger)] hover:!bg-[var(--ui-danger-soft)]"
       >
         <Trash2 className="w-3.5 h-3.5" />
       </button>

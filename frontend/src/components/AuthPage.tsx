@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Moon, Sun } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/client';
-import { BrandMark } from './BrandMark';
+import { BrandMark } from '../ui/BrandMark';
 
 interface AuthPageProps {
   theme?: 'light' | 'dark';
@@ -65,7 +65,7 @@ export function AuthPage({ theme = 'light', onToggleTheme }: AuthPageProps) {
       )}
       <main className="auth-card">
         <div className="auth-brand">
-          <BrandMark size={36} theme={theme} />
+          <BrandMark size={36} />
           <div>
             <h1>GFG Draw</h1>
             <p>Lecture whiteboards for DSA instructors</p>
