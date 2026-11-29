@@ -67,12 +67,117 @@ import { HistoryDrawer } from './HistoryDrawer';
 import { embedSceneInPng, embedSceneInSvg, extractSceneFromFile } from '../engine/sceneEmbed';
 import { isSessionEncrypted } from '../engine/crypto';
 import { CustomExporter } from '../sdk/pluginApi';
+import {
+  ArrowUpRight,
+  Circle,
+  Diamond,
+  Eraser,
+  Flame,
+  Frame,
+  Grid3x3,
+  Image as ImageIcon,
+  Minus,
+  MousePointer2,
+  PenTool,
+  Square,
+  Type,
+  WandSparkles,
+} from 'lucide-react';
+import { LectureHeader } from './LectureHeader';
+import { RadialToolMenu, RadialTool } from './RadialToolMenu';
+import { TableToolbar } from './TableToolbar';
+import { DrawFromTextModal } from './DrawFromTextModal';
+import { WalkthroughPanel } from './WalkthroughPanel';
+import { WalkthroughPlayer } from './WalkthroughPlayer';
+import { SaveBoard, useBoardAutosave } from '../hooks/useBoardAutosave';
+import { useBoardThumbnail } from '../hooks/useBoardThumbnail';
+import { describeError } from '../api/errors';
+import { onImageLoaded, readAsDataUrl, readImageSize } from '../engine/imageCache';
+import {
+  cellRect,
+  createTableNode,
+  drawActiveCell,
+  getTable,
+  isTable,
+  setCell,
+  tableCellAt,
+  TableData,
+  tableSize,
+  withTable,
+} from '../engine/table';
+import { buildDiagram, DiagramKind } from '../engine/textToDiagram';
+import {
+  captureStep,
+  DisplayScene,
+  drawingOrderSteps,
+  interpolateScene,
+  Scene,
+  sceneBounds,
+  stepBytes,
+} from '../engine/walkthrough';
+import { BoardContent, MAX_WALKTHROUGH_STEPS, WalkthroughStep } from '../types/board';
+
+/** Server calls for a lecture board, supplied by LectureBoard so the editor itself has no API client. */
+export interface LectureIO {
+  save: SaveBoard;
+  setPublic: (isPublic: boolean) => Promise<void>;
+  /** Uploads an image and returns the URL to store on the node. */
+  uploadImage: (file: File) => Promise<string>;
+  /** Latest saved copy, for the student view's refresh. */
+  reload: () => Promise<{ title: string; content: BoardContent | null; updatedAt?: string }>;
+  /** Replaces the dashboard preview image. */
+  uploadThumbnail: (image: Blob) => Promise<void>;
+}
+
+/** A board stored on the API server (the lecture editor and student view). */
+export interface LectureBinding {
+  boardId: string;
+  initialTitle: string;
+  initialContent: BoardContent | null;
+  isPublic: boolean;
+  canEdit: boolean;
+  hasThumbnail: boolean;
+  updatedAt?: string;
+  /** Shown once after opening, e.g. after converting an old Excalidraw board. */
+  notice?: string;
+  onBack?: () => void;
+  io: LectureIO;
+}
 
 interface WhiteboardAppProps {
   theme?: 'light' | 'dark';
   onToggleTheme?: () => void;
   roomId?: string;
   readOnly?: boolean;
+  lecture?: LectureBinding;
+}
+
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const STEP_ANIMATION_MS = 450;
+
+const WHEEL_TOOLS: RadialTool[] = [
+  { id: 'select', label: 'Select', keys: ['v'], Icon: MousePointer2 },
+  { id: 'rectangle', label: 'Rectangle', keys: ['r'], Icon: Square },
+  { id: 'diamond', label: 'Diamond', keys: ['d'], Icon: Diamond },
+  { id: 'ellipse', label: 'Ellipse', keys: ['o'], Icon: Circle },
+  { id: 'arrow', label: 'Arrow', keys: ['a'], Icon: ArrowUpRight },
+  { id: 'line', label: 'Line', keys: ['l'], Icon: Minus },
+  { id: 'pen', label: 'Pen', keys: ['p'], Icon: PenTool },
+  { id: 'text', label: 'Text', keys: ['t'], Icon: Type },
+  { id: 'table', label: 'Array / table', keys: ['g'], Icon: Grid3x3 },
+  { id: 'from-text', label: 'Draw from text', keys: ['x'], Icon: WandSparkles },
+  { id: 'image', label: 'Image', keys: ['i'], Icon: ImageIcon },
+  { id: 'frame', label: 'Frame / slide', keys: ['s'], Icon: Frame },
+  { id: 'laser', label: 'Laser pointer', keys: ['k'], Icon: Flame },
+  { id: 'eraser', label: 'Eraser', keys: ['e'], Icon: Eraser },
+];
+
+interface Playback {
+  steps: WalkthroughStep[];
+  index: number;
+  playing: boolean;
+  speed: 1 | 2;
+  isReplay: boolean;
 }
 
 export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
@@ -80,11 +185,16 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
   onToggleTheme,
   roomId: propRoomId,
   readOnly: propReadOnly = false,
+  lecture,
 }) => {
   // Query params extraction (e.g. ?room=abc&role=view)
   const urlParams = new URLSearchParams(window.location.search);
-  const roomId = propRoomId || urlParams.get('room') || 'precision-studio';
-  const role = (urlParams.get('role') as 'edit' | 'view') || (propReadOnly ? 'view' : 'edit');
+  const roomId = lecture ? `board-${lecture.boardId}` : propRoomId || urlParams.get('room') || 'precision-studio';
+  const role: 'edit' | 'view' = lecture
+    ? lecture.canEdit && !propReadOnly
+      ? 'edit'
+      : 'view'
+    : (urlParams.get('role') as 'edit' | 'view') || (propReadOnly ? 'view' : 'edit');
   const isReadOnly = role === 'view';
 
   // Visual Theme: Drafting Vellum (light) vs Obsidian Studio (dark)
@@ -115,7 +225,7 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
   const [cursorWorldPos, setCursorWorldPos] = useState<{ x: number; y: number } | null>(null);
 
   // Board Title
-  const [boardTitle, setBoardTitle] = useState<string>('Untitled Studio Diagram');
+  const [boardTitle, setBoardTitle] = useState<string>(lecture?.initialTitle || 'Untitled Studio Diagram');
 
   // Multi-Page state
   const [pages, setPages] = useState<{ id: string; name: string }[]>([]);
@@ -157,6 +267,23 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
   const [snapGuides, setSnapGuides] = useState<SnapGuide[]>([]);
   const [distanceMeasurement, setDistanceMeasurement] = useState<DistanceMeasurement | null>(null);
   const [isAltKeyHeld, setIsAltKeyHeld] = useState(false);
+
+  // Lecture boards, tables, draw-from-text and walkthroughs
+  const [storeInstance, setStoreInstance] = useState<YjsStore | null>(null);
+  const [isPublic, setIsPublic] = useState<boolean>(lecture?.isPublic ?? true);
+  const [notice, setNotice] = useState<{ text: string; tone: 'info' | 'error' } | null>(
+    lecture?.notice ? { text: lecture.notice, tone: 'info' } : null,
+  );
+  const [activeCell, setActiveCell] = useState<{ nodeId: string; row: number; col: number } | null>(null);
+  const [cellEditor, setCellEditor] = useState<{ nodeId: string; row: number; col: number; value: string } | null>(null);
+  const [fromTextOpen, setFromTextOpen] = useState(false);
+  const [stepsOpen, setStepsOpen] = useState(false);
+  const [playback, setPlayback] = useState<Playback | null>(null);
+  const stepAnimRef = useRef<{ from: Scene; to: Scene; start: number } | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const lastUpdatedAtRef = useRef<string | undefined>(lecture?.updatedAt);
+  const isLecture = Boolean(lecture);
+  const interactionLocked = isReadOnly || playback !== null;
 
   // Yjs Store & Spatial Index references
   const storeRef = useRef<YjsStore | null>(null);
@@ -219,39 +346,63 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
     if (files.length > 0) {
       const file = files[0];
       try {
+        // A PNG/SVG exported from GFG Draw carries its scene; any other image
+        // is placed on the board where it was dropped.
         const doc = await extractSceneFromFile(file);
         if (doc) {
           storeRef.current.importFromJSONCanvas(activePageId, doc);
+        } else if (file.type.startsWith('image/')) {
+          const rect = canvasRef.current?.getBoundingClientRect();
+          const at = rect ? screenToWorld(e.clientX - rect.left, e.clientY - rect.top, camera) : undefined;
+          await insertImageFile(file, at);
         } else {
           const fallback = await parseCanvasFile(file);
           storeRef.current.importFromJSONCanvas(activePageId, fallback);
         }
       } catch (err) {
-        alert(`Error importing dropped diagram: ${(err as Error).message}`);
+        setNotice({ text: `Couldn’t import that file: ${(err as Error).message}`, tone: 'error' });
       }
     }
   };
 
   // 1. Initialize Yjs Store
   useEffect(() => {
-    const store = new YjsStore({ roomId: currentRoomId, role });
+    let cancelled = false;
+    const store = new YjsStore({
+      roomId: lecture ? roomId : currentRoomId,
+      role,
+      persistence: lecture ? 'memory' : 'local',
+    });
     storeRef.current = store;
 
-    const initialPage = store.ensureDefaultPage();
-    setActivePageId(initialPage);
-    setPages(store.getAllPages());
-
-    // Check for cached initial blueprint template
-    const cachedTemplate = localStorage.getItem(`gfg_init_doc_${currentRoomId}`);
-    if (cachedTemplate) {
-      try {
-        const parsed = JSON.parse(cachedTemplate);
-        store.importFromJSONCanvas(initialPage, parsed);
-        localStorage.removeItem(`gfg_init_doc_${currentRoomId}`);
-      } catch (err) {
-        console.warn('Failed to load cached template doc', err);
-      }
+    if (lecture) {
+      store.loadContent(lecture.initialContent);
     }
+    setActivePageId(store.getFirstPageId());
+    setPages(store.getAllPages());
+    setStoreInstance(store);
+
+    // Local canvases: once the browser's saved pages have loaded, open the
+    // first one (not the placeholder page made while loading).
+    store.whenReady().then(() => {
+      if (cancelled) return;
+      const firstPage = store.getFirstPageId();
+      setActivePageId(firstPage);
+      store.setupUndoManager(firstPage);
+      setPages(store.getAllPages());
+
+      if (lecture) return;
+      const cachedTemplate = localStorage.getItem(`gfg_init_doc_${currentRoomId}`);
+      if (cachedTemplate) {
+        try {
+          const parsed = JSON.parse(cachedTemplate);
+          store.importFromJSONCanvas(firstPage, parsed);
+          localStorage.removeItem(`gfg_init_doc_${currentRoomId}`);
+        } catch (err) {
+          console.warn('Failed to load cached template doc', err);
+        }
+      }
+    });
 
     // Subscription for doc changes
     const unsubDoc = store.subscribe(() => {
@@ -265,14 +416,63 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
     });
 
     return () => {
+      cancelled = true;
       unsubDoc();
       unsubAwareness();
       store.destroy();
     };
+    // The lecture board is loaded once per mount; LectureBoard remounts on a new id.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentRoomId, role]);
+
+  const autosave = useBoardAutosave({
+    store: storeInstance,
+    save: lecture?.io.save,
+    title: boardTitle,
+    enabled: isLecture && role === 'edit',
+  });
+
+  const thumbnail = useBoardThumbnail({
+    store: storeInstance,
+    upload: lecture?.io.uploadThumbnail,
+    enabled: isLecture && role === 'edit',
+    hasThumbnail: lecture?.hasThumbnail ?? true,
+  });
+
+  useEffect(() => onImageLoaded(() => triggerRender()), []);
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = window.setTimeout(() => setNotice(null), notice.tone === 'error' ? 6000 : 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  // Students see the instructor's saved changes without reloading.
+  useEffect(() => {
+    if (!lecture || role !== 'view') return undefined;
+    const timer = window.setInterval(async () => {
+      if (document.hidden || playback || !storeRef.current) return;
+      try {
+        const latest = await lecture.io.reload();
+        if (latest.updatedAt && latest.updatedAt !== lastUpdatedAtRef.current && latest.content) {
+          lastUpdatedAtRef.current = latest.updatedAt;
+          storeRef.current.loadContent(latest.content);
+          setBoardTitle(latest.title);
+          setActivePageId((current) =>
+            storeRef.current?.getAllPages().some((p) => p.id === current) ? current : storeRef.current!.getFirstPageId(),
+          );
+        }
+      } catch {
+        // Keep showing the last copy; the next poll tries again.
+      }
+    }, 8000);
+    return () => window.clearInterval(timer);
+  }, [lecture, role, playback]);
 
   // Periodic automatic history snapshot
   useEffect(() => {
+    // Lecture boards are saved to the API server, not to local snapshots.
+    if (lecture) return undefined;
     const timer = setInterval(() => {
       if (storeRef.current && role === 'edit') {
         import('../store/historyStore').then(({ HistoryStore }) => {
@@ -291,13 +491,88 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
     setRepaintCount((c) => (c + 1) % 10000);
   }, []);
 
-  // Update spatial index whenever active page data changes
+  // ---- Walkthrough playback ----
+
+  /** What the canvas shows while a walkthrough plays, instead of the live page. */
+  const getDisplayScene = (): DisplayScene | null => {
+    if (!playback) return null;
+    const target = playback.steps[playback.index];
+    if (!target) return null;
+    const anim = stepAnimRef.current;
+    if (anim) {
+      const t = (performance.now() - anim.start) / STEP_ANIMATION_MS;
+      if (t < 1) {
+        requestAnimationFrame(() => triggerRender());
+        return interpolateScene(anim.from, anim.to, t);
+      }
+      stepAnimRef.current = null;
+    }
+    return { nodes: target.nodes, edges: target.edges, alpha: {} };
+  };
+
+  const goToStep = useCallback((index: number) => {
+    setPlayback((pb) => {
+      if (!pb) return pb;
+      const next = Math.max(0, Math.min(pb.steps.length - 1, index));
+      if (next === pb.index) return pb;
+      stepAnimRef.current = { from: pb.steps[pb.index], to: pb.steps[next], start: performance.now() };
+      return { ...pb, index: next };
+    });
+  }, []);
+
+  const startPlayback = (steps: WalkthroughStep[], isReplay: boolean, index = 0, fitCamera = true) => {
+    if (steps.length === 0) return;
+    setSelectedIds(new Set());
+    setActiveCell(null);
+    setCellEditor(null);
+    setEditingNodeId(null);
+    stepAnimRef.current = null;
+    setPlayback({ steps, index, playing: false, speed: 1, isReplay });
+    if (fitCamera && canvasRef.current) {
+      setCamera(getZoomToFitCamera(sceneBounds(steps), canvasRef.current.clientWidth, canvasRef.current.clientHeight));
+    }
+  };
+
+  const stopPlayback = () => {
+    stepAnimRef.current = null;
+    setPlayback(null);
+  };
+
+  const togglePlaying = () => {
+    setPlayback((pb) => {
+      if (!pb) return pb;
+      if (!pb.playing && pb.index >= pb.steps.length - 1) {
+        stepAnimRef.current = { from: pb.steps[pb.index], to: pb.steps[0], start: performance.now() };
+        return { ...pb, index: 0, playing: true };
+      }
+      return { ...pb, playing: !pb.playing };
+    });
+  };
+
   useEffect(() => {
-    if (!storeRef.current) return;
-    const nodes = storeRef.current.getPageNodes(activePageId);
-    const edges = storeRef.current.getPageEdges(activePageId);
-    spatialIndexRef.current.rebuild(nodes, edges);
-  }, [activePageId, triggerRender]);
+    if (!playback?.playing) return undefined;
+    if (playback.index >= playback.steps.length - 1) {
+      setPlayback((pb) => (pb ? { ...pb, playing: false } : pb));
+      return undefined;
+    }
+    const delay = (playback.isReplay ? 900 : 2400) / playback.speed;
+    const timer = window.setTimeout(() => goToStep(playback.index + 1), delay);
+    return () => window.clearTimeout(timer);
+  }, [playback, goToStep]);
+
+  // Rebuild the hit-test index whenever the page or its content changes.
+  // (It used to rebuild only on page switches, so new shapes couldn't be
+  // clicked or erased until you changed pages.)
+  const indexedRef = useRef<{ store: YjsStore; page: string; version: number } | null>(null);
+  useEffect(() => {
+    const store = storeRef.current;
+    if (!store) return;
+    const version = store.getVersion();
+    const last = indexedRef.current;
+    if (last && last.store === store && last.page === activePageId && last.version === version) return;
+    spatialIndexRef.current.rebuild(store.getPageNodes(activePageId), store.getPageEdges(activePageId));
+    indexedRef.current = { store, page: activePageId, version };
+  });
 
   // Handle "Follow Presenter" camera lerp loop
   useEffect(() => {
@@ -333,8 +608,10 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
     ctx.scale(dpr, dpr);
 
     const store = storeRef.current;
-    const nodes = store ? store.getPageNodes(activePageId) : {};
-    const edges = store ? store.getPageEdges(activePageId) : {};
+    const display = getDisplayScene();
+    const nodes = display ? display.nodes : store ? store.getPageNodes(activePageId) : {};
+    const edges = display ? display.edges : store ? store.getPageEdges(activePageId) : {};
+    const alpha = display?.alpha ?? {};
 
     const renderCtx = {
       ctx,
@@ -352,7 +629,8 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
       showGrid,
     };
 
-    const isActivelyModifying = isInteractingRef.current && (selectedIds.size > 0 || activeTool === 'pen');
+    const isActivelyModifying =
+      !display && isInteractingRef.current && (selectedIds.size > 0 || activeTool === 'pen');
 
     if (isActivelyModifying) {
       const allNodesList = Object.values(nodes);
@@ -414,12 +692,15 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
 
       // Render Edges
       for (const edge of Object.values(edges)) {
+        ctx.globalAlpha = alpha[edge.id] ?? 1;
         renderEdge(edge, nodes, null, renderCtx);
       }
 
       // Render Nodes
       for (const node of Object.values(nodes)) {
+        ctx.globalAlpha = alpha[node.id] ?? 1;
         renderNode(node, null, renderCtx);
+        ctx.globalAlpha = 1;
 
         // Magnetic Anchor Ports when connecting
         if ((activeTool === 'arrow' || activeTool === 'line') && node._ext?.shape) {
@@ -454,8 +735,13 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
       renderDistanceMeasurement(ctx, distanceMeasurement, theme);
     }
 
+    // Cell being worked on in a selected table
+    if (!display && activeCell && selectedIds.has(activeCell.nodeId) && isTable(nodes[activeCell.nodeId])) {
+      drawActiveCell(ctx, nodes[activeCell.nodeId], activeCell.row, activeCell.col, camera.zoom, theme);
+    }
+
     // Selection Bounding Box with Circular Resize Handles
-    if (selectedIds.size > 0) {
+    if (!display && selectedIds.size > 0) {
       let minX = Infinity;
       let minY = Infinity;
       let maxX = -Infinity;
@@ -559,7 +845,7 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
       return;
     }
 
-    if (isReadOnly) return;
+    if (interactionLocked) return;
 
     // Laser pointer tool
     if (activeTool === 'laser') {
@@ -593,6 +879,7 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
 
       if (hitEdgeId) {
         setSelectedIds(new Set([hitEdgeId]));
+        setActiveCell(null);
         if (isMidSeg) {
           const edge = edges[hitEdgeId];
           const routed = routeEdge(edge, nodes, spatialIndexRef.current);
@@ -620,6 +907,10 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
           newSel = selectedIds;
         }
         setSelectedIds(newSel);
+
+        const hitNode = nodes[topHitId];
+        const hitCell = hitNode && isTable(hitNode) ? tableCellAt(hitNode, worldPos.x, worldPos.y) : null;
+        setActiveCell(hitCell && !e.shiftKey ? { nodeId: topHitId, ...hitCell } : null);
 
         if (storeRef.current) {
           const allNodes = storeRef.current.getPageNodes(activePageId);
@@ -651,6 +942,7 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
         if (!e.shiftKey) {
           setSelectedIds(new Set());
         }
+        setActiveCell(null);
         setMarqueeBox({
           minX: worldPos.x,
           minY: worldPos.y,
@@ -807,7 +1099,7 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
       return;
     }
 
-    if (isReadOnly) return;
+    if (interactionLocked) return;
 
     // Laser pointer move
     if (activeTool === 'laser') {
@@ -949,7 +1241,7 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
       setMarqueeBox(null);
     }
 
-    if (isReadOnly) return;
+    if (interactionLocked) return;
 
     // Freehand Pen completion
     if (activeTool === 'pen' && freehandPointsRef.current.length > 1) {
@@ -968,9 +1260,21 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
           strokeWidth,
           strokeColor,
           renderMode: globalRenderMode,
+          createdAt: Date.now(),
         },
       };
       storeRef.current.setNode(activePageId, newNode);
+      return;
+    }
+
+    // Array / table: placed where you click, then the first cell opens for typing
+    if (activeTool === 'table') {
+      const node = createTableNode(worldPos.x, worldPos.y, [['', '', '', '', '']]);
+      storeRef.current.setNode(activePageId, node);
+      setSelectedIds(new Set([node.id]));
+      setActiveCell({ nodeId: node.id, row: 0, col: 0 });
+      setCellEditor({ nodeId: node.id, row: 0, col: 0, value: '' });
+      setActiveTool('select');
       return;
     }
 
@@ -1007,6 +1311,7 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
           seed: Math.floor(Math.random() * 100000),
           frameTitle: isFrame ? `Frame ${frameCount + 1}` : undefined,
           frameOrder: isFrame ? frameCount + 1 : undefined,
+          createdAt: Date.now(),
         },
       };
 
@@ -1028,14 +1333,32 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
       const hitsEnd = spatialIndexRef.current.hitTest(worldPos.x, worldPos.y, 20);
       const fromNodeHit = hitsStart.find((h) => h.kind === 'node');
       const toNodeHit = hitsEnd.find((h) => h.kind === 'node');
+      const pageNodes = storeRef.current.getPageNodes(activePageId);
+      const fromNode = fromNodeHit ? pageNodes[fromNodeHit.id] : undefined;
+      const toNode = toNodeHit ? pageNodes[toNodeHit.id] : undefined;
+      const centre = (n: CanvasNode) => ({ x: n.x + n.width / 2, y: n.y + n.height / 2 });
+      // Leave and enter on the sides facing each other, not always right → left.
+      const sideToward = (n: CanvasNode, x: number, y: number): ConnectionSide => {
+        let best: ConnectionSide = 'right';
+        let bestDist = Infinity;
+        for (const side of ['top', 'right', 'bottom', 'left'] as ConnectionSide[]) {
+          const p = getAnchorPoint(n, side);
+          const d = Math.hypot(p.x - x, p.y - y);
+          if (d < bestDist) {
+            bestDist = d;
+            best = side;
+          }
+        }
+        return best;
+      };
 
-      if (fromNodeHit && toNodeHit && fromNodeHit.id !== toNodeHit.id) {
+      if (fromNode && toNode && fromNode.id !== toNode.id) {
         const newEdge: CanvasEdge = {
           id: generateHexId(),
-          fromNode: fromNodeHit.id,
-          fromSide: 'right',
-          toNode: toNodeHit.id,
-          toSide: 'left',
+          fromNode: fromNode.id,
+          fromSide: sideToward(fromNode, centre(toNode).x, centre(toNode).y),
+          toNode: toNode.id,
+          toSide: sideToward(toNode, centre(fromNode).x, centre(fromNode).y),
           toEnd: activeTool === 'arrow' ? 'arrow' : 'none',
           color: strokeColor,
           label: '',
@@ -1045,20 +1368,25 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
           },
         };
         storeRef.current.setEdge(activePageId, newEdge);
-      } else {
+      } else if (Math.hypot(worldPos.x - startWorld.worldX, worldPos.y - startWorld.worldY) > 4) {
         const newEdge: CanvasEdge = {
           id: generateHexId(),
-          fromNode: fromNodeHit?.id || 'origin',
-          toNode: toNodeHit?.id || 'target',
+          fromNode: fromNode?.id || 'origin',
+          toNode: toNode && toNode.id !== fromNode?.id ? toNode.id : 'target',
+          ...(fromNode ? { fromSide: sideToward(fromNode, worldPos.x, worldPos.y) } : {}),
+          ...(toNode && toNode.id !== fromNode?.id ? { toSide: sideToward(toNode, startWorld.worldX, startWorld.worldY) } : {}),
           toEnd: activeTool === 'arrow' ? 'arrow' : 'none',
           color: strokeColor,
+          routing: 'straight',
           _ext: {
             renderMode: globalRenderMode,
             strokeWidth,
+            routing: 'straight',
             points: [
               [startWorld.worldX, startWorld.worldY],
               [worldPos.x, worldPos.y],
             ],
+            createdAt: Date.now(),
           },
         };
         storeRef.current.setEdge(activePageId, newEdge);
@@ -1070,7 +1398,7 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
 
   // 4. Double Click for Inline Text Editing
   const handleDoubleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (isReadOnly) return;
+    if (interactionLocked) return;
     const canvas = canvasRef.current;
     if (!canvas || !storeRef.current) return;
     const rect = canvas.getBoundingClientRect();
@@ -1082,6 +1410,12 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
     const nodeHit = hits.find((h) => h.kind === 'node');
     if (nodeHit) {
       const node = storeRef.current.getPageNodes(activePageId)[nodeHit.id];
+      if (node && isTable(node)) {
+        const cell = tableCellAt(node, worldPos.x, worldPos.y);
+        if (cell) openCellEditor(node.id, cell.row, cell.col);
+        return;
+      }
+      if (node?._ext?.shape === 'image' || node?._ext?.freehandPoints) return;
       if (node) {
         setEditingNodeId(node.id);
         setEditingText(node.text || '');
@@ -1114,26 +1448,267 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
     setEditingNodeId(null);
   };
 
-  // 5. Trackpad Pinch-to-Zoom & Wheel Zoom
-  const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
-    e.preventDefault();
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const screenX = e.clientX - rect.left;
-    const screenY = e.clientY - rect.top;
+  // ---- Tables ----
 
-    if (e.ctrlKey || e.metaKey) {
-      const zoomFactor = Math.pow(0.992, e.deltaY);
-      setCamera((c) => zoomAtScreenPoint(c, screenX, screenY, zoomFactor));
-    } else {
-      setCamera((c) => ({
-        ...c,
-        x: c.x - e.deltaX,
-        y: c.y - e.deltaY,
-      }));
+  const updateTable = (nodeId: string, next: TableData) => {
+    const store = storeRef.current;
+    const node = store?.getPageNodes(activePageId)[nodeId];
+    if (!store || !node || isReadOnly) return;
+    store.setNode(activePageId, withTable(node, next));
+    if (activeCell?.nodeId === nodeId) {
+      const { rows, cols } = tableSize(next);
+      setActiveCell({ nodeId, row: Math.min(activeCell.row, rows - 1), col: Math.min(activeCell.col, cols - 1) });
     }
   };
+
+  const openCellEditor = (nodeId: string, row: number, col: number, initial?: string) => {
+    const node = storeRef.current?.getPageNodes(activePageId)[nodeId];
+    if (!node || !isTable(node)) return;
+    setSelectedIds(new Set([nodeId]));
+    setActiveCell({ nodeId, row, col });
+    setCellEditor({ nodeId, row, col, value: initial ?? getTable(node).cells[row]?.[col] ?? '' });
+  };
+
+  /** Saves the cell being typed in, then optionally moves to the next one. */
+  const commitCellEditor = (move: 'next' | 'prev' | 'down' | null) => {
+    const editor = cellEditor;
+    if (!editor) return;
+    const node = storeRef.current?.getPageNodes(activePageId)[editor.nodeId];
+    setCellEditor(null);
+    if (!node || !isTable(node)) return;
+    const table = getTable(node);
+    if ((table.cells[editor.row]?.[editor.col] ?? '') !== editor.value) {
+      updateTable(editor.nodeId, setCell(table, editor.row, editor.col, editor.value));
+    }
+    if (!move) return;
+    const { rows, cols } = tableSize(table);
+    let { row, col } = editor;
+    if (move === 'next') {
+      col += 1;
+      if (col >= cols) {
+        col = 0;
+        row += 1;
+      }
+    } else if (move === 'prev') {
+      col -= 1;
+      if (col < 0) {
+        col = cols - 1;
+        row -= 1;
+      }
+    } else {
+      row += 1;
+    }
+    if (row >= 0 && row < rows) openCellEditor(editor.nodeId, row, col);
+    else setActiveCell({ nodeId: editor.nodeId, row: editor.row, col: editor.col });
+  };
+
+  // ---- Inserting things at the middle of the view ----
+
+  const viewportCenter = () => {
+    const canvas = canvasRef.current;
+    const w = canvas?.clientWidth ?? window.innerWidth;
+    const h = canvas?.clientHeight ?? window.innerHeight;
+    return screenToWorld(w / 2, h / 2, camera);
+  };
+
+  const insertImageFile = async (file: File, at?: { x: number; y: number }) => {
+    const store = storeRef.current;
+    if (!store || isReadOnly) return;
+    if (!file.type.startsWith('image/')) {
+      setNotice({ text: 'That file is not an image.', tone: 'error' });
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setNotice({ text: 'Images can be up to 8 MB.', tone: 'error' });
+      return;
+    }
+    try {
+      const size = await readImageSize(file);
+      let src: string;
+      if (lecture) {
+        setNotice({ text: 'Uploading image…', tone: 'info' });
+        src = await lecture.io.uploadImage(file);
+        setNotice(null);
+      } else {
+        src = await readAsDataUrl(file);
+      }
+      const scale = Math.min(1, 480 / size.width, 360 / size.height);
+      const width = Math.max(24, Math.round(size.width * scale));
+      const height = Math.max(24, Math.round(size.height * scale));
+      const centre = at ?? viewportCenter();
+      const node: CanvasNode = {
+        id: generateHexId(),
+        type: 'shape',
+        x: centre.x - width / 2,
+        y: centre.y - height / 2,
+        width,
+        height,
+        _ext: { shape: 'image', imageSrc: src, createdAt: Date.now() },
+      };
+      store.setNode(activePageId, node);
+      setSelectedIds(new Set([node.id]));
+      setActiveTool('select');
+    } catch (err) {
+      setNotice({ text: describeError(err, (err as Error)?.message || 'The image could not be added.'), tone: 'error' });
+    }
+  };
+
+  /**
+   * Nearest offset from the middle of the view where new shapes don't land on
+   * existing ones (frames don't count: dropping into a frame is fine).
+   */
+  const findFreeOffset = (nodes: CanvasNode[]): [number, number] => {
+    const pageNodes = storeRef.current?.getPageNodes(activePageId) ?? {};
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const n of nodes) {
+      minX = Math.min(minX, n.x);
+      minY = Math.min(minY, n.y - 28);
+      maxX = Math.max(maxX, n.x + n.width);
+      maxY = Math.max(maxY, n.y + n.height + 44);
+    }
+    const pad = 32;
+    const isFree = (dx: number, dy: number) =>
+      !spatialIndexRef.current
+        .queryBox({ minX: minX + dx - pad, minY: minY + dy - pad, maxX: maxX + dx + pad, maxY: maxY + dy + pad })
+        .some((hit) => hit.kind === 'node' && pageNodes[hit.id] && pageNodes[hit.id].type !== 'frame');
+    const step = 80;
+    for (let ring = 0; ring <= 14; ring++) {
+      const candidates: [number, number][] = [];
+      for (let i = -ring; i <= ring; i++) {
+        for (let j = -ring; j <= ring; j++) {
+          if (Math.max(Math.abs(i), Math.abs(j)) === ring) candidates.push([i * step, j * step]);
+        }
+      }
+      candidates.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
+      const free = candidates.find(([dx, dy]) => isFree(dx, dy));
+      if (free) return free;
+    }
+    return [0, 0];
+  };
+
+  const insertFromText = (text: string, kind: DiagramKind) => {
+    const store = storeRef.current;
+    if (!store || isReadOnly) return;
+    const result = buildDiagram(text, kind, viewportCenter());
+    if ('error' in result) {
+      setNotice({ text: result.error, tone: 'error' });
+      return;
+    }
+    const [dx, dy] = findFreeOffset(result.nodes);
+    const placed = result.nodes.map((n) => ({ ...n, x: n.x + dx, y: n.y + dy }));
+    store.doc.transact(() => {
+      store.setNodes(activePageId, placed);
+      for (const edge of result.edges) store.setEdge(activePageId, edge);
+    });
+    setSelectedIds(new Set(result.nodes.map((n) => n.id)));
+    setActiveCell(null);
+    setFromTextOpen(false);
+  };
+
+  const handleWheelSelect = (id: string) => {
+    if (id === 'image') imageInputRef.current?.click();
+    else if (id === 'from-text') setFromTextOpen(true);
+    else setActiveTool(id as ToolType);
+  };
+
+  // ---- Walkthrough steps (stored per page in the board) ----
+
+  const walkthroughSteps: WalkthroughStep[] = storeInstance ? storeInstance.getWalkthrough(activePageId).steps : [];
+
+  const setSteps = (steps: WalkthroughStep[]) => {
+    storeRef.current?.setWalkthrough(activePageId, { steps });
+  };
+
+  const currentScene = (): Scene => ({
+    nodes: storeRef.current?.getPageNodes(activePageId) ?? {},
+    edges: storeRef.current?.getPageEdges(activePageId) ?? {},
+  });
+
+  const captureNewStep = () => {
+    if (walkthroughSteps.length >= MAX_WALKTHROUGH_STEPS) return;
+    if (Object.keys(currentScene().nodes).length === 0) {
+      setNotice({ text: 'Draw something first: a step is a snapshot of the board.', tone: 'info' });
+      return;
+    }
+    setSteps([...walkthroughSteps, captureStep(currentScene(), `Step ${walkthroughSteps.length + 1}`)]);
+  };
+
+  const walkthroughHandlers = {
+    onCapture: captureNewStep,
+    onRecapture: (index: number) => {
+      const fresh = captureStep(currentScene(), walkthroughSteps[index].title);
+      setSteps(walkthroughSteps.map((s, i) => (i === index ? { ...fresh, id: s.id, note: s.note } : s)));
+      if (playback) stopPlayback();
+    },
+    onPreview: (index: number) => startPlayback(walkthroughSteps, false, index, false),
+    onPlay: () => startPlayback(walkthroughSteps, false, 0, true),
+    onRestore: (index: number) => {
+      const step = walkthroughSteps[index];
+      stopPlayback();
+      storeRef.current?.importFromJSONCanvas(activePageId, {
+        nodes: Object.values(step.nodes),
+        edges: Object.values(step.edges),
+      });
+      setSelectedIds(new Set());
+      setNotice({ text: `Board reset to “${step.title}”. Undo (⌘/Ctrl+Z) brings your edits back.`, tone: 'info' });
+    },
+    onMove: (index: number, delta: -1 | 1) => {
+      const next = [...walkthroughSteps];
+      const [step] = next.splice(index, 1);
+      next.splice(index + delta, 0, step);
+      setSteps(next);
+      if (playback) stopPlayback();
+    },
+    onDelete: (index: number) => {
+      if (!window.confirm(`Delete “${walkthroughSteps[index].title}”?`)) return;
+      setSteps(walkthroughSteps.filter((_, i) => i !== index));
+      if (playback) stopPlayback();
+    },
+    onRename: (index: number, title: string) =>
+      setSteps(walkthroughSteps.map((s, i) => (i === index ? { ...s, title } : s))),
+    onNote: (index: number, note: string) =>
+      setSteps(walkthroughSteps.map((s, i) => (i === index ? { ...s, note } : s))),
+  };
+
+  const startReplay = () => {
+    const steps = drawingOrderSteps(currentScene());
+    if (steps.length === 0) {
+      setNotice({ text: 'This page is empty.', tone: 'info' });
+      return;
+    }
+    startPlayback(steps, true, 0, true);
+    setPlayback((pb) => (pb ? { ...pb, playing: true } : pb));
+  };
+
+  // 5. Trackpad Pinch-to-Zoom & Wheel Zoom
+  // Registered natively: React's onWheel is passive, so preventDefault was
+  // ignored and a trackpad pinch zoomed the whole page instead of the canvas.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const screenX = e.clientX - rect.left;
+      const screenY = e.clientY - rect.top;
+
+      if (e.ctrlKey || e.metaKey) {
+        const zoomFactor = Math.pow(0.992, e.deltaY);
+        setCamera((c) => zoomAtScreenPoint(c, screenX, screenY, zoomFactor));
+      } else {
+        setCamera((c) => ({
+          ...c,
+          x: c.x - e.deltaX,
+          y: c.y - e.deltaY,
+        }));
+      }
+    };
+    canvas.addEventListener('wheel', handleWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', handleWheel);
+  }, []);
 
   // 6. Presentation Mode & Slide Camera Animation
   const getOrderedFrames = useCallback(() => {
@@ -1208,7 +1783,7 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
   const handleStartPresentation = useCallback(() => {
     const frames = getOrderedFrames();
     if (frames.length === 0) {
-      alert('No Frames found. Create one or more frames using the Frame tool (F) to start presentation mode.');
+      alert('No Frames found. Create one or more frames using the Frame tool (S) to start presentation mode.');
       return;
     }
     setIsPresentationMode(true);
@@ -1436,9 +2011,39 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
   }, [selectedIds, activePageId]);
 
   // 9. Keyboard Shortcuts
+  // Re-attached every render (no dependency list) so the handlers always see
+  // the current selection, table cell and playback state.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (editingNodeId || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+      if (
+        editingNodeId ||
+        cellEditor ||
+        fromTextOpen ||
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
+      const mod = e.ctrlKey || e.metaKey;
+
+      if (playback) {
+        if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+          e.preventDefault();
+          goToStep(playback.index + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          goToStep(playback.index - 1);
+        } else if (e.key === 'Home') {
+          goToStep(0);
+        } else if (e.key === 'End') {
+          goToStep(playback.steps.length - 1);
+        } else if (e.key === ' ') {
+          e.preventDefault();
+          togglePlaying();
+        } else if (e.key === 'Escape') {
+          stopPlayback();
+        }
         return;
       }
 
@@ -1450,15 +2055,21 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
         setIsAltKeyHeld(true);
       }
 
+      if (mod && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (isLecture && !isReadOnly) void autosave.saveNow();
+        return;
+      }
+
       // Quick Command Palette: Cmd+K / Ctrl+K
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      if (mod && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCommandPaletteOpen((prev) => !prev);
         return;
       }
 
       // Start / Toggle Presentation Mode: Cmd+Enter / Ctrl+Enter
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      if (mod && e.key === 'Enter') {
         e.preventDefault();
         if (isPresentationMode) {
           setIsPresentationMode(false);
@@ -1468,17 +2079,11 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
         return;
       }
 
-      // Copy: Cmd+C / Ctrl+C
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'c') {
+      // Copy: Cmd+C / Ctrl+C (pasting is handled by the paste event, which
+      // also brings in images from the system clipboard)
+      if (mod && !e.shiftKey && e.key.toLowerCase() === 'c') {
         e.preventDefault();
         handleCopy();
-        return;
-      }
-
-      // Paste: Cmd+V / Ctrl+V
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'v') {
-        e.preventDefault();
-        handlePaste();
         return;
       }
 
@@ -1498,48 +2103,102 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
       if (e.shiftKey && e.key === '!') {
         e.preventDefault();
         handleZoomToFit();
+        return;
       }
 
       // Undo: Ctrl+Z / Cmd+Z
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+      if (mod && !e.shiftKey && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         storeRef.current?.undo();
+        return;
       }
 
       // Redo: Ctrl+Y / Cmd+Shift+Z
-      if (
-        ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') ||
-        ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'z')
-      ) {
+      if ((mod && e.key.toLowerCase() === 'y') || (mod && e.shiftKey && e.key.toLowerCase() === 'z')) {
         e.preventDefault();
         storeRef.current?.redo();
+        return;
       }
 
       // Duplicate: Ctrl+D
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+      if (mod && e.key.toLowerCase() === 'd') {
         e.preventDefault();
         handleDuplicateSelected();
+        return;
       }
 
       // Delete selected: Backspace / Delete
       if ((e.key === 'Backspace' || e.key === 'Delete') && selectedIds.size > 0) {
         e.preventDefault();
         handleDeleteSelected();
+        return;
       }
 
-      // Tool shortcuts
-      const key = e.key.toUpperCase();
-      if (key === 'V') setActiveTool('select');
-      if (key === 'R') setActiveTool('rectangle');
-      if (key === 'D') setActiveTool('diamond');
-      if (key === 'O') setActiveTool('ellipse');
-      if (key === 'F') setActiveTool('frame');
-      if (key === 'A') setActiveTool('arrow');
-      if (key === 'L') setActiveTool('line');
-      if (key === 'P') setActiveTool('pen');
-      if (key === 'E') setActiveTool('eraser');
-      if (key === 'T') setActiveTool('text');
-      if (key === 'K') setActiveTool('laser');
+      if (mod || e.altKey) return;
+
+      // A selected table: arrows move between cells, Enter edits, and typing
+      // a number starts editing (letters stay tool shortcuts).
+      const tableNode = activeCell && selectedIds.has(activeCell.nodeId) ? activeNodes[activeCell.nodeId] : undefined;
+      if (activeCell && tableNode && isTable(tableNode) && !isReadOnly) {
+        const { rows, cols } = tableSize(getTable(tableNode));
+        const step: Record<string, [number, number]> = {
+          ArrowLeft: [0, -1],
+          ArrowRight: [0, 1],
+          ArrowUp: [-1, 0],
+          ArrowDown: [1, 0],
+        };
+        if (step[e.key]) {
+          e.preventDefault();
+          const [dr, dc] = step[e.key];
+          setActiveCell({
+            nodeId: activeCell.nodeId,
+            row: Math.max(0, Math.min(rows - 1, activeCell.row + dr)),
+            col: Math.max(0, Math.min(cols - 1, activeCell.col + dc)),
+          });
+          return;
+        }
+        if (e.key === 'Enter' || e.key === 'F2') {
+          e.preventDefault();
+          openCellEditor(activeCell.nodeId, activeCell.row, activeCell.col);
+          return;
+        }
+        if (/^[0-9.-]$/.test(e.key)) {
+          e.preventDefault();
+          openCellEditor(activeCell.nodeId, activeCell.row, activeCell.col, e.key);
+          return;
+        }
+      }
+
+      if (e.key === 'Escape') {
+        setSelectedIds(new Set());
+        setActiveCell(null);
+        return;
+      }
+
+      // Tool shortcuts. F opens the tool wheel (RadialToolMenu).
+      const tools: Record<string, ToolType> = {
+        v: 'select',
+        r: 'rectangle',
+        d: 'diamond',
+        o: 'ellipse',
+        s: 'frame',
+        a: 'arrow',
+        l: 'line',
+        p: 'pen',
+        e: 'eraser',
+        t: 'text',
+        k: 'laser',
+        g: 'table',
+      };
+      const key = e.key.toLowerCase();
+      if (tools[key]) {
+        setActiveTool(tools[key]);
+      } else if (key === 'i' && !isReadOnly) {
+        imageInputRef.current?.click();
+      } else if (key === 'x' && !isReadOnly) {
+        e.preventDefault();
+        setFromTextOpen(true);
+      }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
@@ -1552,23 +2211,30 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
       }
     };
 
+    const handlePasteEvent = (e: ClipboardEvent) => {
+      if (isReadOnly || playback || editingNodeId || cellEditor || fromTextOpen) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const image = Array.from(e.clipboardData?.files ?? []).find((f) => f.type.startsWith('image/'));
+      if (image) {
+        e.preventDefault();
+        void insertImageFile(image, cursorWorldPos ?? undefined);
+        return;
+      }
+      if (internalClipboardRef.current) {
+        e.preventDefault();
+        handlePaste();
+      }
+    };
+
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('paste', handlePasteEvent);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('paste', handlePasteEvent);
     };
-  }, [
-    editingNodeId,
-    selectedIds,
-    activePageId,
-    isPresentationMode,
-    handleStartPresentation,
-    handleCopy,
-    handlePaste,
-    handleBringToFront,
-    handleSendToBack,
-  ]);
+  });
 
   // Contextual Selection Operations
   const handleDuplicateSelected = () => {
@@ -1789,6 +2455,74 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
     ? worldToScreen(activeEditingNode.x, activeEditingNode.y, camera)
     : null;
 
+  const fileStem = boardTitle.toLowerCase().replace(/\s+/g, '-');
+  const exportPNG = async () => {
+    if (canvasRef.current && storeRef.current) {
+      const rawBlob = await exportCanvasToPNG(canvasRef.current, false);
+      const smartBlob = await embedSceneInPng(rawBlob, storeRef.current.exportToJSONCanvas(activePageId));
+      downloadFile(smartBlob, `${fileStem}.png`, 'image/png');
+    }
+  };
+  const exportSVG = () => {
+    if (!storeRef.current) return;
+    const rawSvg = exportPageToSVG(activeNodes, activeEdges, theme, false);
+    downloadFile(embedSceneInSvg(rawSvg, storeRef.current.exportToJSONCanvas(activePageId)), `${fileStem}.svg`, 'image/svg+xml');
+  };
+  const exportPDF = () => exportFramesToPdf(activeNodes, activeEdges, theme, fileStem);
+  const exportCanvas = () => {
+    if (storeRef.current) exportCanvasFile(storeRef.current.exportToJSONCanvas(activePageId), fileStem);
+  };
+  const importCanvasFile = async (file: File) => {
+    if (!storeRef.current) return;
+    try {
+      const doc = (await extractSceneFromFile(file)) ?? (await parseCanvasFile(file));
+      storeRef.current.importFromJSONCanvas(activePageId, doc);
+    } catch (err) {
+      setNotice({ text: `Couldn’t import that file: ${(err as Error).message}`, tone: 'error' });
+    }
+  };
+
+  const handleBack = async () => {
+    if (autosave.hasUnsavedChanges()) await autosave.saveNow();
+    if (autosave.hasUnsavedChanges() && !window.confirm('Some changes aren’t saved yet. Leave anyway?')) return;
+    await thumbnail.flush();
+    lecture?.onBack?.();
+  };
+
+  const handleTogglePublic = async (next: boolean) => {
+    if (!lecture) return;
+    setIsPublic(next);
+    try {
+      await lecture.io.setPublic(next);
+    } catch (err) {
+      setIsPublic(!next);
+      setNotice({ text: describeError(err, 'Couldn’t change the student link.'), tone: 'error' });
+    }
+  };
+
+  const selectedTable =
+    !playback && activeCell && selectedIds.size === 1 && selectedIds.has(activeCell.nodeId) && isTable(activeNodes[activeCell.nodeId])
+      ? activeNodes[activeCell.nodeId]
+      : null;
+  const canvasBox = canvasRef.current?.getBoundingClientRect();
+  const tableBarPos =
+    selectedTable && canvasBox
+      ? (() => {
+          const bottom = worldToScreen(selectedTable.x + selectedTable.width / 2, selectedTable.y + selectedTable.height, camera);
+          const pointerRoom = getTable(selectedTable).pointers.length > 0 && tableSize(getTable(selectedTable)).rows === 1 ? 52 : 14;
+          return { left: canvasBox.left + bottom.x, top: canvasBox.top + bottom.y + pointerRoom * camera.zoom + 8 };
+        })()
+      : null;
+  const cellEditorNode = cellEditor ? activeNodes[cellEditor.nodeId] : undefined;
+  const cellEditorBox =
+    cellEditor && cellEditorNode
+      ? (() => {
+          const r = cellRect(cellEditorNode, cellEditor.row, cellEditor.col);
+          const p = worldToScreen(r.x, r.y, camera);
+          return { left: p.x, top: p.y, width: r.w * camera.zoom, height: r.h * camera.zoom };
+        })()
+      : null;
+
   return (
     <div
       onDragOver={handleDragOver}
@@ -1797,8 +2531,39 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
         theme === 'dark' ? 'dark bg-[#0B0E14] text-[#F3F4F6]' : 'bg-[#F7F7F5] text-[#111827]'
       }`}
     >
-      {/* 1. Top Architectural Studio Header (Hidden in Presentation Mode) */}
-      {!isPresentationMode && (
+      {/* 1. Header: the lecture header for server boards, the studio header for local canvases */}
+      {!isPresentationMode && lecture && (
+        <LectureHeader
+          theme={theme}
+          title={boardTitle}
+          onChangeTitle={setBoardTitle}
+          readOnly={isReadOnly}
+          saveState={isReadOnly ? undefined : autosave.state}
+          saveMessage={autosave.message}
+          onRetrySave={() => void autosave.saveNow()}
+          onBack={lecture.onBack && !isReadOnly ? handleBack : undefined}
+          isPublic={isPublic}
+          onTogglePublic={handleTogglePublic}
+          studentLink={`${window.location.origin}/view/${lecture.boardId}`}
+          stepCount={walkthroughSteps.length}
+          stepsOpen={stepsOpen}
+          onToggleSteps={() => setStepsOpen((o) => !o)}
+          onPlayWalkthrough={() => startPlayback(walkthroughSteps, false, 0, true)}
+          onReplayDrawing={startReplay}
+          onOpenFromText={() => setFromTextOpen(true)}
+          onStartPresentation={handleStartPresentation}
+          onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+          onToggleCodeDrawer={() => setIsCodeDrawerOpen((c) => !c)}
+          onToggleDocs={() => setIsDocsOpen((d) => !d)}
+          onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
+          onExportPNG={exportPNG}
+          onExportSVG={exportSVG}
+          onExportPDF={exportPDF}
+          onExportCanvas={exportCanvas}
+          onImportCanvasFile={importCanvasFile}
+        />
+      )}
+      {!isPresentationMode && !lecture && (
         <StudioHeader
           documentTitle={boardTitle}
           onChangeDocumentTitle={setBoardTitle}
@@ -1895,6 +2660,8 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
           theme={theme}
           onToggleKits={() => setIsSmartKitsOpen((k) => !k)}
           isKitsOpen={isSmartKitsOpen}
+          onInsertImage={() => imageInputRef.current?.click()}
+          onOpenFromText={() => setFromTextOpen(true)}
         />
       )}
 
@@ -1931,7 +2698,6 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
             setCursorWorldPos(null);
             setDistanceMeasurement(null);
           }}
-          onWheel={handleWheel}
           onDoubleClick={handleDoubleClick}
           className="w-full h-full block cursor-crosshair touch-none"
         />
@@ -1965,10 +2731,44 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
             />
           </div>
         )}
+
+        {/* Table cell editor: Enter/Tab move on, Esc closes */}
+        {cellEditor && cellEditorBox && (
+          <input
+            autoFocus
+            aria-label={`Cell ${cellEditor.row},${cellEditor.col}`}
+            value={cellEditor.value}
+            maxLength={40}
+            onChange={(e) => setCellEditor((c) => (c ? { ...c, value: e.target.value } : c))}
+            onBlur={() => commitCellEditor(null)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                commitCellEditor(e.shiftKey ? 'down' : 'next');
+              } else if (e.key === 'Tab') {
+                e.preventDefault();
+                commitCellEditor(e.shiftKey ? 'prev' : 'next');
+              } else if (e.key === 'Escape') {
+                e.preventDefault();
+                commitCellEditor(null);
+              }
+            }}
+            className={`absolute z-50 text-center font-mono font-semibold outline-none border-2 border-emerald-500 rounded-sm ${
+              theme === 'dark' ? 'bg-[#161B22] text-[#F3F4F6]' : 'bg-white text-[#111827]'
+            }`}
+            style={{
+              left: cellEditorBox.left,
+              top: cellEditorBox.top,
+              width: cellEditorBox.width,
+              height: cellEditorBox.height,
+              fontSize: `${Math.max(11, Math.min(20, (cellEditorBox.height / camera.zoom) * 0.42)) * camera.zoom}px`,
+            }}
+          />
+        )}
       </div>
 
       {/* 5. Contextual Floating Inspector (Rendered 10px above selection top) */}
-      {selectionBounds && (selectedNodesList.length > 0 || selectedEdgesList.length > 0) && !isReadOnly && !isPresentationMode && (
+      {selectionBounds && (selectedNodesList.length > 0 || selectedEdgesList.length > 0) && !isReadOnly && !isPresentationMode && !playback && (
         <SelectionInspector
           selectedNodes={selectedNodesList}
           selectedEdges={selectedEdgesList}
@@ -2209,6 +3009,89 @@ export const WhiteboardApp: React.FC<WhiteboardAppProps> = ({
           theme={theme}
           onSwitchRoom={handleSwitchRoom}
         />
+      )}
+
+      {/* 17. Tool wheel (F) */}
+      <RadialToolMenu
+        tools={WHEEL_TOOLS}
+        activeId={activeTool}
+        onSelect={handleWheelSelect}
+        enabled={!isReadOnly && !playback && !isPresentationMode && !fromTextOpen && !cellEditor && !editingNodeId && !commandPaletteOpen}
+      />
+
+      {/* 18. Table toolbar under the selected array / matrix */}
+      {selectedTable && activeCell && tableBarPos && !isReadOnly && !cellEditor && (
+        <TableToolbar
+          theme={theme}
+          table={getTable(selectedTable)}
+          cell={{ row: activeCell.row, col: activeCell.col }}
+          left={tableBarPos.left}
+          top={tableBarPos.top}
+          onChange={(next) => updateTable(selectedTable.id, next)}
+          onEditCell={() => openCellEditor(selectedTable.id, activeCell.row, activeCell.col)}
+        />
+      )}
+
+      {/* 19. Draw from text */}
+      <DrawFromTextModal open={fromTextOpen} theme={theme} onClose={() => setFromTextOpen(false)} onInsert={insertFromText} />
+
+      {/* 20. Walkthrough builder and player */}
+      {stepsOpen && !isReadOnly && !isPresentationMode && (
+        <WalkthroughPanel
+          theme={theme}
+          steps={walkthroughSteps}
+          previewIndex={playback && !playback.isReplay ? playback.index : null}
+          sizeBytes={stepBytes(walkthroughSteps)}
+          onClose={() => {
+            setStepsOpen(false);
+            stopPlayback();
+          }}
+          {...walkthroughHandlers}
+        />
+      )}
+      {playback && (
+        <WalkthroughPlayer
+          theme={theme}
+          steps={playback.steps}
+          index={playback.index}
+          playing={playback.playing}
+          speed={playback.speed}
+          isReplay={playback.isReplay}
+          exitLabel={isReadOnly ? 'Show full board' : 'Back to editing'}
+          onGo={goToStep}
+          onTogglePlay={togglePlaying}
+          onToggleSpeed={() => setPlayback((pb) => (pb ? { ...pb, speed: pb.speed === 1 ? 2 : 1 } : pb))}
+          onExit={stopPlayback}
+        />
+      )}
+
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/gif,image/webp"
+        className="hidden"
+        aria-hidden="true"
+        tabIndex={-1}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) void insertImageFile(file);
+        }}
+      />
+
+      {notice && (
+        <div
+          role={notice.tone === 'error' ? 'alert' : 'status'}
+          className={`fixed left-1/2 -translate-x-1/2 bottom-[48px] z-50 px-4 py-2 rounded-lg border shadow-lg text-xs font-medium ${
+            notice.tone === 'error'
+              ? 'bg-red-600 text-white border-red-700'
+              : theme === 'dark'
+                ? 'bg-[#11151D] text-zinc-100 border-[#1F2633]'
+                : 'bg-white text-zinc-800 border-zinc-200'
+          } ${playback ? 'bottom-[120px]' : ''}`}
+        >
+          {notice.text}
+        </div>
       )}
     </div>
   );

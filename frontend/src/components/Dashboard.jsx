@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
-
-const API_URL = 'http://localhost:5000/api/boards';
+import { api, describeError, resolveAssetUrl } from '../api/client';
+import { useAuth } from '../auth/AuthContext';
+import { BrandMark } from './BrandMark';
 
 function formatFriendlyDate(dateString) {
   if (!dateString) return 'Updated recently';
@@ -32,6 +32,7 @@ function formatFriendlyDate(dateString) {
 
 function Dashboard({ theme = 'light', onToggleTheme }) {
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const [boards, setBoards] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -60,13 +61,13 @@ function Dashboard({ theme = 'light', onToggleTheme }) {
 
     const fetchBoards = async () => {
       try {
-        const response = await axios.get(API_URL);
+        const response = await api.get('/boards');
         if (cancelled) return;
         setBoards(Array.isArray(response.data) ? response.data : []);
       } catch (err) {
         if (cancelled) return;
         console.error('Failed to load boards:', err);
-        setError('Unable to load lecture boards. Ensure the backend server is running.');
+        setError(describeError(err, 'Unable to load lecture boards. Ensure the backend server is running.'));
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -100,14 +101,14 @@ function Dashboard({ theme = 'light', onToggleTheme }) {
   const handleRetry = () => {
     setLoading(true);
     setError(null);
-    axios
-      .get(API_URL)
+    api
+      .get('/boards')
       .then((res) => {
         setBoards(Array.isArray(res.data) ? res.data : []);
       })
       .catch((err) => {
         console.error('Failed to reload boards:', err);
-        setError('Unable to load lecture boards. Ensure the backend server is running.');
+        setError(describeError(err, 'Unable to load lecture boards. Ensure the backend server is running.'));
       })
       .finally(() => {
         setLoading(false);
@@ -151,7 +152,7 @@ function Dashboard({ theme = 'light', onToggleTheme }) {
     setIsDeleting(true);
 
     try {
-      await axios.delete(`${API_URL}/${boardToDelete._id}`);
+      await api.delete(`/boards/${boardToDelete._id}`);
       setBoards((prev) => prev.filter((b) => b._id !== boardToDelete._id));
       showToast('Board deleted successfully');
       setBoardToDelete(null);
@@ -231,13 +232,13 @@ function Dashboard({ theme = 'light', onToggleTheme }) {
         <div className="dashboard-header-inner">
           <div className="brand-lockup">
             <div className="brand-badge">
-              <span className="brand-code-symbol">[ &#123; &#125; ]</span>
+              <BrandMark size={22} theme={theme} />
               <span className="brand-title-text">GFG Draw</span>
             </div>
             <span className="brand-divider" aria-hidden="true">/</span>
             <div className="workspace-pill">
               <span className="status-dot-pulse" aria-hidden="true" />
-              <span>Instructor Workspace</span>
+              <span>{user ? `${user.name}’s boards` : 'Instructor Workspace'}</span>
             </div>
           </div>
 
@@ -269,6 +270,18 @@ function Dashboard({ theme = 'light', onToggleTheme }) {
                   <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                 </svg>
               )}
+            </button>
+
+            <button
+              type="button"
+              className="logout-btn"
+              onClick={() => {
+                logout();
+                navigate('/login', { replace: true });
+              }}
+              title={user ? `Logged in as ${user.email}` : undefined}
+            >
+              Log out
             </button>
 
             {/* Open Infinite Canvas Button */}
@@ -506,7 +519,7 @@ function Dashboard({ theme = 'light', onToggleTheme }) {
           {!loading && !error && filteredAndSortedBoards.length > 0 && (
             <div className="boards-grid">
               {filteredAndSortedBoards.map((board) => {
-                const elementCount = Array.isArray(board.elements) ? board.elements.length : 0;
+                const elementCount = board.elementCount ?? 0;
                 const isCopied = copiedId === board._id;
 
                 return (
@@ -526,7 +539,20 @@ function Dashboard({ theme = 'light', onToggleTheme }) {
                   >
                     {/* Card Preview Banner */}
                     <div className="board-card-thumbnail">
-                      <div className="canvas-grid-art" aria-hidden="true" />
+                      {board.thumbnailUrl ? (
+                        <img
+                          className="board-card-preview"
+                          src={resolveAssetUrl(board.thumbnailUrl)}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <div className="canvas-grid-art" aria-hidden="true" />
+                      )}
                       <div className="thumbnail-badge-row">
                         <span className="diagram-pill">
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">

@@ -15,6 +15,8 @@ import {
 import { routeEdge } from './connectorRouter';
 import { SpatialIndex } from './spatialIndex';
 import { PluginRegistry } from '../sdk/pluginApi';
+import { getCachedImage } from './imageCache';
+import { drawTable } from './table';
 
 export interface RenderContext {
   ctx: CanvasRenderingContext2D;
@@ -535,6 +537,21 @@ export function renderNode(
     }
   }
 
+  // --- IMAGE ---
+  else if (shape === 'image') {
+    drawImageNode(ctx, node, theme);
+    ctx.restore();
+    return;
+  }
+
+  // --- ARRAY / MATRIX TABLE ---
+  else if (shape === 'dsa-table') {
+    ctx.shadowColor = 'transparent';
+    drawTable(ctx, node, strokeColor, strokeWidth, theme);
+    ctx.restore();
+    return;
+  }
+
   // --- DSA SMART KITS ---
   else if (shape === 'dsa-array') {
     drawDsaArray(ctx, node, strokeColor, strokeWidth, fillColor, theme);
@@ -608,6 +625,29 @@ export function renderNode(
     }
     ctx.restore();
   }
+}
+
+function drawImageNode(ctx: CanvasRenderingContext2D, node: CanvasNode, theme: 'light' | 'dark'): void {
+  const src = node._ext?.imageSrc;
+  const entry = src ? getCachedImage(src) : null;
+  if (entry?.status === 'ready') {
+    ctx.drawImage(entry.img, node.x, node.y, node.width, node.height);
+    return;
+  }
+  ctx.shadowColor = 'transparent';
+  ctx.fillStyle = theme === 'dark' ? '#161B22' : '#F4F4F5';
+  ctx.fillRect(node.x, node.y, node.width, node.height);
+  ctx.strokeStyle = theme === 'dark' ? '#374151' : '#D4D4D8';
+  ctx.setLineDash([6, 4]);
+  ctx.lineWidth = 1;
+  ctx.strokeRect(node.x, node.y, node.width, node.height);
+  ctx.setLineDash([]);
+  ctx.fillStyle = theme === 'dark' ? '#9CA3AF' : '#71717A';
+  ctx.font = '500 12px ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const label = !src || entry?.status === 'error' ? 'Image unavailable' : 'Loading image…';
+  ctx.fillText(label, node.x + node.width / 2, node.y + node.height / 2, node.width - 8);
 }
 
 // ==========================================
@@ -1351,8 +1391,13 @@ export function renderEdge(
 
   // Draw Midpoint Technical Label
   if (edge.label && edge.label.trim().length > 0) {
+    // With an even number of points the middle falls between two of them; a
+    // straight edge used to put its label on the arrow tip.
     const midIdx = Math.floor(points.length / 2);
-    const midPt = points[midIdx] || points[0];
+    const midPt =
+      points.length % 2 === 0
+        ? { x: (points[midIdx - 1].x + points[midIdx].x) / 2, y: (points[midIdx - 1].y + points[midIdx].y) / 2 }
+        : points[midIdx] || points[0];
 
     ctx.font = '500 11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
     const textMetrics = ctx.measureText(edge.label);

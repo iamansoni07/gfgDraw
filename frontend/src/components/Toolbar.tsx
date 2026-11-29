@@ -15,6 +15,9 @@ import {
   Redo2,
   Lock,
   Boxes,
+  Grid3x3,
+  Image as ImageIcon,
+  WandSparkles,
 } from 'lucide-react';
 import { ToolType } from '../types/canvas';
 
@@ -29,6 +32,8 @@ interface ToolbarProps {
   theme: 'light' | 'dark';
   onToggleKits?: () => void;
   isKitsOpen?: boolean;
+  onInsertImage?: () => void;
+  onOpenFromText?: () => void;
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({
@@ -42,6 +47,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   theme,
   onToggleKits,
   isKitsOpen,
+  onInsertImage,
+  onOpenFromText,
 }) => {
   if (readOnly) {
     return (
@@ -77,11 +84,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       { id: 'rectangle', label: 'Rectangle', icon: <Square className="w-4 h-4" />, shortcut: 'R' },
       { id: 'diamond', label: 'Diamond', icon: <Diamond className="w-4 h-4" />, shortcut: 'D' },
       { id: 'ellipse', label: 'Ellipse', icon: <Circle className="w-4 h-4" />, shortcut: 'O' },
-      { id: 'frame', label: 'Frame / Slide', icon: <Frame className="w-4 h-4" />, shortcut: 'F' },
+      { id: 'frame', label: 'Frame / Slide', icon: <Frame className="w-4 h-4" />, shortcut: 'S' },
     ],
     [
       { id: 'arrow', label: 'Connector', icon: <ArrowUpRight className="w-4 h-4" />, shortcut: 'A' },
       { id: 'line', label: 'Line', icon: <Minus className="w-4 h-4" />, shortcut: 'L' },
+    ],
+    [
+      { id: 'table', label: 'Array / Table', icon: <Grid3x3 className="w-4 h-4" />, shortcut: 'G' },
     ],
     [
       { id: 'pen', label: 'Ink Pen', icon: <PenTool className="w-4 h-4" />, shortcut: 'P' },
@@ -138,6 +148,31 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             })}
           </React.Fragment>
         ))}
+
+        {[
+          onInsertImage && { label: 'Image', shortcut: 'I', icon: <ImageIcon className="w-4 h-4" />, onClick: onInsertImage },
+          onOpenFromText && { label: 'Draw from text', shortcut: 'X', icon: <WandSparkles className="w-4 h-4" />, onClick: onOpenFromText },
+        ]
+          .filter(Boolean)
+          .map((action) => {
+            const a = action as { label: string; shortcut: string; icon: React.ReactNode; onClick: () => void };
+            return (
+              <div key={a.label} className="relative group w-full flex justify-center">
+                <button
+                  type="button"
+                  onClick={a.onClick}
+                  aria-label={a.label}
+                  className="relative w-[40px] h-[34px] flex items-center justify-center rounded transition-colors text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/60"
+                >
+                  {a.icon}
+                </button>
+                <div className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2 hidden group-hover:flex items-center gap-1.5 px-2 py-1 rounded bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[11px] font-medium whitespace-nowrap shadow-lg z-50">
+                  <span>{a.label}</span>
+                  <kbd className="px-1 rounded bg-zinc-800 dark:bg-zinc-200 font-mono text-[9px] text-zinc-300 dark:text-zinc-700">{a.shortcut}</kbd>
+                </div>
+              </div>
+            );
+          })}
 
         {/* Smart Kits Toggle */}
         {onToggleKits && (
