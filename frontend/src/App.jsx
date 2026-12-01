@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, useSearchParams } from 'react-router-dom';
 import Dashboard from './components/Dashboard';
-import Whiteboard from './components/Whiteboard';
 import WhiteboardApp from './components/WhiteboardApp';
+import { LectureBoard, NewLectureBoard } from './components/LectureBoard';
+import AuthPage from './components/AuthPage';
+import { AuthProvider, RequireAuth } from './auth/AuthContext';
 import './App.css';
 
 function RootRoute({ theme, onToggleTheme }) {
@@ -11,7 +13,11 @@ function RootRoute({ theme, onToggleTheme }) {
   if (searchParams.has('room')) {
     return <WhiteboardApp theme={theme} onToggleTheme={onToggleTheme} />;
   }
-  return <Dashboard theme={theme} onToggleTheme={onToggleTheme} />;
+  return (
+    <RequireAuth>
+      <Dashboard theme={theme} onToggleTheme={onToggleTheme} />
+    </RequireAuth>
+  );
 }
 
 function App() {
@@ -29,17 +35,34 @@ function App() {
   };
 
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<RootRoute theme={theme} onToggleTheme={toggleTheme} />} />
-        <Route path="/canvas" element={<WhiteboardApp theme={theme} onToggleTheme={toggleTheme} />} />
-        <Route path="/canvas/:roomId" element={<WhiteboardApp theme={theme} onToggleTheme={toggleTheme} />} />
-        <Route path="/infinite" element={<WhiteboardApp theme={theme} onToggleTheme={toggleTheme} />} />
-        <Route path="/board/new" element={<Whiteboard theme={theme} onToggleTheme={toggleTheme} />} />
-        <Route path="/board/:id" element={<Whiteboard theme={theme} onToggleTheme={toggleTheme} />} />
-        <Route path="/view/:id" element={<Whiteboard theme={theme} onToggleTheme={toggleTheme} readOnly={true} />} />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<RootRoute theme={theme} onToggleTheme={toggleTheme} />} />
+          <Route path="/login" element={<AuthPage theme={theme} onToggleTheme={toggleTheme} />} />
+          <Route path="/canvas" element={<WhiteboardApp theme={theme} onToggleTheme={toggleTheme} />} />
+          <Route path="/canvas/:roomId" element={<WhiteboardApp theme={theme} onToggleTheme={toggleTheme} />} />
+          <Route path="/infinite" element={<WhiteboardApp theme={theme} onToggleTheme={toggleTheme} />} />
+          <Route
+            path="/board/new"
+            element={
+              <RequireAuth>
+                <NewLectureBoard />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/board/:id"
+            element={
+              <RequireAuth>
+                <LectureBoard theme={theme} onToggleTheme={toggleTheme} />
+              </RequireAuth>
+            }
+          />
+          <Route path="/view/:id" element={<LectureBoard theme={theme} onToggleTheme={toggleTheme} readOnly />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

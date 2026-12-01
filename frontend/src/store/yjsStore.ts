@@ -10,7 +10,10 @@ import {
   Camera,
   BoundingBox,
 } from '../types/canvas';
+import { BoardContent, BoardPage, Walkthrough } from '../types/board';
 import { generateHexId } from '../engine/camera';
+
+const LOCAL_SYNC_TIMEOUT_MS = 2500;
 
 // Dynamic WebSocket resolution:
 // In production without VITE_WS_URL, we run in pure Local-First mode (zero localhost connection errors).
@@ -49,6 +52,13 @@ export interface YjsStoreOptions {
   role?: 'edit' | 'view';
   userName?: string;
   userColor?: string;
+  /**
+   * 'local' (default): the browser's IndexedDB plus optional live sync.
+   * 'memory': nothing is stored locally; the caller loads and saves the
+   * document itself (lecture boards live on the API server). Mixing a stale
+   * local copy into a server board would bring deleted shapes back.
+   */
+  persistence?: 'local' | 'memory';
 }
 
 export class YjsStore {
@@ -71,6 +81,8 @@ export class YjsStore {
   private pagesMap: Y.Map<any>;
 
   private version: number = 0;
+  private placeholderPageId: string | null = null;
+  private readyPromise: Promise<void> = Promise.resolve();
 
   private listeners: Set<() => void> = new Set();
   private awarenessListeners: Set<(users: UserAwareness[]) => void> = new Set();
@@ -89,11 +101,12 @@ export class YjsStore {
     this.doc = new Y.Doc();
     this.pagesMap = this.doc.getMap('pages');
 
-    const wsUrl = resolveWsServerUrl();
+    const isLocal = (options.persistence || 'local') === 'local';
+    const wsUrl = isLocal ? resolveWsServerUrl() : null;
     this.isLocalFirst = wsUrl === null;
 
     // Setup Local Persistence via IndexedDB
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && isLocal) {
       try {
         this.indexeddbProvider = new IndexeddbPersistence(
           `gfg-whiteboard-${this.roomId}`,
@@ -164,8 +177,103 @@ export class YjsStore {
       }
     });
 
-    // Ensure at least one initial page exists once persistence syncs or on first load
-    this.ensureDefaultPage();
+    // A page has to exist right away for callers that write immediately, but
+    // IndexedDB hasn't loaded yet: the page made here is a placeholder, dropped
+    // once the saved pages arrive if nothing was drawn on it. Keeping it made
+    // every reload add another empty "Page 1" and open it.
+    const hadPages = this.pagesMap.size > 0;
+    const firstPageId = this.ensureDefaultPage();
+    this.placeholderPageId = hadPages ? null : firstPageId;
+
+    if (this.indexeddbProvider) {
+      const provider = this.indexeddbProvider;
+      this.readyPromise = Promise.race([
+        provider.whenSynced.then(() => undefined),
+        new Promise<void>((resolve) => setTimeout(resolve, LOCAL_SYNC_TIMEOUT_MS)),
+      ]).then(() => this.dropPlaceholderPage());
+    }
+  }
+
+  /** Resolves once locally saved pages (if any) have been loaded. */
+  public whenReady(): Promise<void> {
+    return this.readyPromise;
+  }
+
+  private dropPlaceholderPage(): void {
+    const id = this.placeholderPageId;
+    this.placeholderPageId = null;
+    if (!id || this.pagesMap.size < 2) return;
+    const page = this.pagesMap.get(id);
+    if (!page) return;
+    const isEmpty = (page.get('nodes')?.size ?? 0) === 0 && (page.get('edges')?.size ?? 0) === 0;
+    if (!isEmpty) return;
+    this.doc.transact(() => this.pagesMap.delete(id), 'placeholder');
+    this.setupUndoManager(this.getFirstPageId());
+    this.notify();
+  }
+
+  /** Plain-JSON snapshot of every page, as stored on the API server. */
+  public serializeContent(): BoardContent {
+    const pages: BoardPage[] = [];
+    this.pagesMap.forEach((pageYMap: any, id: string) => {
+      const walkthrough = pageYMap.get('walkthrough') as Walkthrough | undefined;
+      const notes = pageYMap.get('doc')?.toString() ?? '';
+      pages.push({
+        id,
+        name: pageYMap.get('name') || 'Untitled Page',
+        createdAt: pageYMap.get('createdAt') || 0,
+        nodes: Object.values(pageYMap.get('nodes')?.toJSON() ?? {}),
+        edges: Object.values(pageYMap.get('edges')?.toJSON() ?? {}),
+        ...(notes ? { notes } : {}),
+        ...(walkthrough?.steps?.length ? { walkthrough } : {}),
+      });
+    });
+    pages.sort((a, b) => a.createdAt - b.createdAt);
+    return { format: 'gfg-board', version: 1, pages };
+  }
+
+  /**
+   * Replaces the whole document with saved content. Allowed in view mode
+   * (that is how a student view gets its board) and kept out of undo history.
+   */
+  public loadContent(content: BoardContent | null): void {
+    this.placeholderPageId = null;
+    this.doc.transact(() => {
+      this.pagesMap.clear();
+      const pages = content?.pages?.length ? content.pages : [];
+      pages.forEach((page, index) => {
+        const pageYMap = new Y.Map();
+        pageYMap.set('id', page.id);
+        pageYMap.set('name', page.name || `Page ${index + 1}`);
+        pageYMap.set('createdAt', page.createdAt || index);
+        const nodesMap = new Y.Map();
+        for (const node of page.nodes || []) nodesMap.set(node.id, node);
+        const edgesMap = new Y.Map();
+        for (const edge of page.edges || []) edgesMap.set(edge.id, edge);
+        pageYMap.set('nodes', nodesMap);
+        pageYMap.set('edges', edgesMap);
+        if (page.notes) pageYMap.set('doc', new Y.Text(page.notes));
+        if (page.walkthrough?.steps?.length) pageYMap.set('walkthrough', page.walkthrough);
+        this.pagesMap.set(page.id, pageYMap);
+      });
+    }, 'load');
+    if (this.pagesMap.size === 0) {
+      this.doc.transact(() => this.ensureDefaultPage(), 'load');
+    }
+    this.setupUndoManager(this.getFirstPageId());
+    this.notify();
+  }
+
+  public getWalkthrough(pageId: string): Walkthrough {
+    const walkthrough = this.pagesMap.get(pageId)?.get('walkthrough') as Walkthrough | undefined;
+    return walkthrough?.steps ? walkthrough : { steps: [] };
+  }
+
+  public setWalkthrough(pageId: string, walkthrough: Walkthrough): void {
+    if (this.role === 'view') return;
+    const pageYMap = this.pagesMap.get(pageId);
+    if (!pageYMap) return;
+    pageYMap.set('walkthrough', walkthrough);
   }
 
   public getVersion(): number {
@@ -286,19 +394,22 @@ export class YjsStore {
   }
 
   public getFirstPageId(): string {
-    const pageKeys = Array.from(this.pagesMap.keys());
-    return pageKeys[0] || 'page-1';
+    return this.getAllPages()[0]?.id || 'page-1';
   }
 
+  // Map iteration order isn't stable across clients, so pages are listed in
+  // the order they were created.
   public getAllPages(): { id: string; name: string }[] {
-    const pages: { id: string; name: string }[] = [];
+    const pages: { id: string; name: string; createdAt: number }[] = [];
     this.pagesMap.forEach((pageYMap: any, id: string) => {
       pages.push({
         id,
         name: pageYMap.get('name') || 'Untitled Page',
+        createdAt: pageYMap.get('createdAt') || 0,
       });
     });
-    return pages;
+    pages.sort((a, b) => a.createdAt - b.createdAt);
+    return pages.map(({ id, name }) => ({ id, name }));
   }
 
   public createPage(name?: string): string {

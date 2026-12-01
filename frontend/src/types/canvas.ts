@@ -41,7 +41,8 @@ export type ToolType =
   | 'pen'
   | 'eraser'
   | 'text'
-  | 'laser';
+  | 'laser'
+  | 'table';
 
 export interface NodeExtension {
   shape?: ShapeType;
@@ -65,6 +66,12 @@ export interface NodeExtension {
   linkedListNext?: string;
   erdFields?: { name: string; type: string; isPk?: boolean; isFk?: boolean }[];
   iconType?: string;
+  /** Array / matrix cells, highlights and pointers for `dsa-table` nodes. */
+  table?: import('../engine/table').TableData;
+  /** `image` nodes: an uploaded file ("/api/files/…") or a data: URL on local canvases. */
+  imageSrc?: string;
+  /** Creation time, used to replay a board in the order it was drawn. */
+  createdAt?: number;
 }
 
 export interface CanvasNode {
@@ -88,6 +95,7 @@ export interface EdgeExtension {
   routing?: RoutingMode;
   segmentOffset?: number; // User-dragged offset for elbow middle segment
   waypoints?: { x: number; y: number }[];
+  createdAt?: number;
 }
 
 export interface CanvasEdge {

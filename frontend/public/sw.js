@@ -38,7 +38,9 @@ self.addEventListener('fetch', (event) => {
     event.request.method !== 'GET' ||
     event.request.url.startsWith('ws:') ||
     event.request.url.startsWith('wss:') ||
-    new URL(event.request.url).origin !== self.location.origin
+    new URL(event.request.url).origin !== self.location.origin ||
+    // Never cache API responses: they are per user and change during a lecture.
+    new URL(event.request.url).pathname.startsWith('/api/')
   ) {
     return;
   }

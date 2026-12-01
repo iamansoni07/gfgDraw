@@ -1,5 +1,6 @@
 import { CanvasNode, ShapeType } from '../types/canvas';
 import { generateHexId } from './camera';
+import { createTableNode } from './table';
 
 export interface SmartKitItem {
   id: string;
@@ -18,30 +19,12 @@ export const SMART_KITS: SmartKitItem[] = [
     id: 'dsa-array',
     name: 'Array (Indexed)',
     category: 'dsa',
-    shape: 'dsa-array',
-    description: 'Contiguous indexed array with 0..n-1 index tags and cell values',
+    shape: 'dsa-table',
+    description: 'Indexed array: edit cells, highlight them and add i/j pointers',
     defaultWidth: 240,
     defaultHeight: 64,
-    createNode: (x, y, color = '#10B981') => ({
-      id: generateHexId(),
-      type: 'shape',
-      x,
-      y,
-      width: 240,
-      height: 64,
-      color,
-      text: '',
-      _ext: {
-        shape: 'dsa-array',
-        isKit: true,
-        kitCategory: 'dsa',
-        arrayCells: ['10', '24', '35', '77'],
-        strokeWidth: 2,
-        strokeColor: color,
-        backgroundColor: color + '15',
-        renderMode: 'precision',
-      },
-    }),
+    createNode: (x, y, color = '#10B981') =>
+      createTableNode(x, y, [['10', '24', '35', '77']], { color, name: 'arr' }),
   },
   {
     id: 'dsa-linked-list',

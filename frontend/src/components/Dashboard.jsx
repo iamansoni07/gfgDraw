@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
 
 import {
   Plus,
@@ -22,11 +21,12 @@ import {
   PenLine,
   Infinity as InfinityIcon,
   SearchX,
+  LogOut,
 } from 'lucide-react';
 
-import { API_URL } from '../config';
+import { api, describeError, resolveAssetUrl } from '../api/client';
+import { useAuth } from '../auth/AuthContext';
 import { BrandMark } from '../ui/BrandMark';
-import BoardThumbnail from './BoardThumbnail';
 
 function formatFriendlyDate(dateString) {
   if (!dateString) return 'Updated recently';
@@ -56,6 +56,7 @@ function formatFriendlyDate(dateString) {
 
 function Dashboard({ theme = 'light', onToggleTheme }) {
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const [boards, setBoards] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -84,13 +85,13 @@ function Dashboard({ theme = 'light', onToggleTheme }) {
 
     const fetchBoards = async () => {
       try {
-        const response = await axios.get(API_URL);
+        const response = await api.get('/boards');
         if (cancelled) return;
         setBoards(Array.isArray(response.data) ? response.data : []);
       } catch (err) {
         if (cancelled) return;
         console.error('Failed to load boards:', err);
-        setError('Unable to load lecture boards. Ensure the backend server is running.');
+        setError(describeError(err, 'Unable to load lecture boards. Ensure the backend server is running.'));
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -124,14 +125,14 @@ function Dashboard({ theme = 'light', onToggleTheme }) {
   const handleRetry = () => {
     setLoading(true);
     setError(null);
-    axios
-      .get(API_URL)
+    api
+      .get('/boards')
       .then((res) => {
         setBoards(Array.isArray(res.data) ? res.data : []);
       })
       .catch((err) => {
         console.error('Failed to reload boards:', err);
-        setError('Unable to load lecture boards. Ensure the backend server is running.');
+        setError(describeError(err, 'Unable to load lecture boards. Ensure the backend server is running.'));
       })
       .finally(() => {
         setLoading(false);
@@ -175,7 +176,7 @@ function Dashboard({ theme = 'light', onToggleTheme }) {
     setIsDeleting(true);
 
     try {
-      await axios.delete(`${API_URL}/${boardToDelete._id}`);
+      await api.delete(`/boards/${boardToDelete._id}`);
       setBoards((prev) => prev.filter((b) => b._id !== boardToDelete._id));
       showToast('Board deleted successfully');
       setBoardToDelete(null);
@@ -233,7 +234,7 @@ function Dashboard({ theme = 'light', onToggleTheme }) {
             <span className="brand-divider" aria-hidden="true">/</span>
             <div className="workspace-pill">
               <span className="status-dot-pulse" aria-hidden="true" />
-              <span>Instructor workspace</span>
+              <span>{user ? `${user.name}’s boards` : 'Instructor workspace'}</span>
             </div>
           </div>
 
@@ -256,6 +257,19 @@ function Dashboard({ theme = 'light', onToggleTheme }) {
             >
               <Layers size={15} />
               <span>Infinite Canvas</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                logout();
+                navigate('/login', { replace: true });
+              }}
+              className="header-secondary-btn"
+              title={user ? `Logged in as ${user.email}` : undefined}
+            >
+              <LogOut size={15} />
+              <span>Log out</span>
             </button>
 
             <button
@@ -293,7 +307,7 @@ function Dashboard({ theme = 'light', onToggleTheme }) {
                 </span>
                 <span className="quick-start-text">
                   <span className="quick-start-title">New lecture board</span>
-                  <span className="quick-start-desc">Sketch with DSA templates &amp; stroke playback</span>
+                  <span className="quick-start-desc">Arrays, trees, walkthroughs & a student link</span>
                 </span>
                 <ArrowRight size={16} className="quick-start-arrow" />
               </button>
@@ -433,7 +447,7 @@ function Dashboard({ theme = 'light', onToggleTheme }) {
           {!loading && !error && filteredAndSortedBoards.length > 0 && (
             <div className="boards-grid">
               {filteredAndSortedBoards.map((board) => {
-                const elementCount = Array.isArray(board.elements) ? board.elements.length : 0;
+                const elementCount = board.elementCount ?? 0;
                 const isCopied = copiedId === board._id;
 
                 return (
@@ -453,7 +467,24 @@ function Dashboard({ theme = 'light', onToggleTheme }) {
                   >
                     {/* Card Preview */}
                     <div className="board-card-thumbnail">
-                      <BoardThumbnail elements={board.elements} theme={theme} />
+                      <div className="canvas-grid-art" aria-hidden="true" />
+                      {board.thumbnailUrl ? (
+                        <img
+                          className="board-card-preview"
+                          src={resolveAssetUrl(board.thumbnailUrl)}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <div className="board-thumbnail-empty" aria-hidden="true">
+                          <PenLine size={18} />
+                          <span>{elementCount === 0 ? 'Empty board' : 'Open to see a preview'}</span>
+                        </div>
+                      )}
                       <div className="thumbnail-badge-row">
                         <span className="elements-count-badge">
                           {elementCount} {elementCount === 1 ? 'element' : 'elements'}

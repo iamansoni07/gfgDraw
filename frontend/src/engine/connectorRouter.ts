@@ -345,8 +345,17 @@ export function routeEdge(
   const fromNode = nodes[edge.fromNode];
   const toNode = nodes[edge.toNode];
 
+  // An arrow drawn in empty space keeps its own points; an end attached to a
+  // node still follows that node.
   if (!fromNode || !toNode) {
-    return { points: [], routing: 'straight' };
+    const free = edge._ext?.points;
+    if (!free || free.length < 2) {
+      return { points: [], routing: 'straight' };
+    }
+    const pts: Point[] = free.map(([x, y]) => ({ x, y }));
+    if (fromNode) pts[0] = getAnchorPoint(fromNode, edge.fromSide || 'right');
+    if (toNode) pts[pts.length - 1] = getAnchorPoint(toNode, edge.toSide || 'left');
+    return { points: pts, routing: 'straight' };
   }
 
   const fromSide = edge.fromSide || 'right';

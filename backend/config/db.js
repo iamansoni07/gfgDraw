@@ -8,7 +8,6 @@ if (!cached) {
 
 const connectDB = async () => {
   if (cached.conn) return cached.conn;
-console.log('Connecting to MongoDB...................................', process.env.MONGO_URI, process.env);
   if (!process.env.MONGO_URI) {
     throw new Error('MONGO_URI environment variable is not set');
   }

@@ -15,6 +15,9 @@ import {
   Redo2,
   Lock,
   Boxes,
+  Grid3x3,
+  Image as ImageIcon,
+  WandSparkles,
 } from 'lucide-react';
 import { ToolType } from '../types/canvas';
 import { Tooltip } from '../ui/Tooltip';
@@ -31,6 +34,8 @@ interface ToolbarProps {
   theme: 'light' | 'dark';
   onToggleKits?: () => void;
   isKitsOpen?: boolean;
+  onInsertImage?: () => void;
+  onOpenFromText?: () => void;
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({
@@ -43,6 +48,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   readOnly = false,
   onToggleKits,
   isKitsOpen,
+  onInsertImage,
+  onOpenFromText,
 }) => {
   const islandStyle: React.CSSProperties = {
     top: STUDIO_CANVAS_TOP + STUDIO_TOOLBAR_GAP,
@@ -79,11 +86,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       { id: 'rectangle', label: 'Rectangle', icon: <Square className="w-4 h-4" />, shortcut: 'R' },
       { id: 'diamond', label: 'Diamond', icon: <Diamond className="w-4 h-4" />, shortcut: 'D' },
       { id: 'ellipse', label: 'Ellipse', icon: <Circle className="w-4 h-4" />, shortcut: 'O' },
-      { id: 'frame', label: 'Frame / Slide', icon: <Frame className="w-4 h-4" />, shortcut: 'F' },
+      { id: 'frame', label: 'Frame / Slide', icon: <Frame className="w-4 h-4" />, shortcut: 'S' },
     ],
     [
       { id: 'arrow', label: 'Connector', icon: <ArrowUpRight className="w-4 h-4" />, shortcut: 'A' },
       { id: 'line', label: 'Line', icon: <Minus className="w-4 h-4" />, shortcut: 'L' },
+    ],
+    [
+      { id: 'table', label: 'Array / table', icon: <Grid3x3 className="w-4 h-4" />, shortcut: 'G' },
     ],
     [
       { id: 'pen', label: 'Ink Pen', icon: <PenTool className="w-4 h-4" />, shortcut: 'P' },
@@ -128,6 +138,29 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           })}
         </React.Fragment>
       ))}
+
+      {/* One-shot actions: insert an image, draw a structure from text */}
+      {(onInsertImage || onOpenFromText) && sep}
+      {[
+        onInsertImage && { label: 'Image', shortcut: 'I', icon: <ImageIcon className="w-4 h-4" />, onClick: onInsertImage },
+        onOpenFromText && { label: 'Draw from text', shortcut: 'X', icon: <WandSparkles className="w-4 h-4" />, onClick: onOpenFromText },
+      ]
+        .filter(Boolean)
+        .map((action) => {
+          const a = action as { label: string; shortcut: string; icon: React.ReactNode; onClick: () => void };
+          return (
+            <Tooltip key={a.label} label={a.label} shortcut={a.shortcut} side="bottom" className="flex-shrink-0">
+              <button
+                type="button"
+                onClick={a.onClick}
+                aria-label={a.label}
+                className="w-9 h-9 flex items-center justify-center rounded-[9px] transition-colors text-[var(--ui-text-2)] hover:text-[var(--ui-text)] hover:bg-[var(--ui-hover)]"
+              >
+                {a.icon}
+              </button>
+            </Tooltip>
+          );
+        })}
 
       {/* Smart Kits Toggle */}
       {onToggleKits && (

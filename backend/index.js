@@ -1,8 +1,9 @@
-// Local development entry point. On Vercel, api/index.js is used instead.
+// Local / long-running entry point. On Vercel, api/index.js is used instead.
 const app = require('./app');
 const connectDB = require('./config/db');
 
-const PORT = process.env.PORT || 5000;
+// 5000 collides with the macOS AirPlay Receiver.
+const PORT = process.env.PORT || 5050;
 
 connectDB()
   .catch((error) => {
